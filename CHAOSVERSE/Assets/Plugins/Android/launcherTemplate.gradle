@@ -1,0 +1,39 @@
+plugins {
+    id 'com.android.application'
+    // Google services Gradle plugin
+    id 'com.google.gms.google-services'
+}
+
+dependencies {
+    implementation project(':unityLibrary')
+
+    // Import the Firebase BoM
+    implementation platform('com.google.firebase:firebase-bom:35.2.0')
+    implementation 'com.google.firebase:firebase-analytics'
+    implementation 'com.google.firebase:firebase-auth'
+    implementation 'com.google.firebase:firebase-firestore'
+    implementation 'com.google.firebase:firebase-config'
+}
+
+android {
+    namespace "com.chaosverse.game"
+    compileSdkVersion 34
+    buildToolsVersion '**BUILDTOOLS**'
+
+    defaultConfig {
+        applicationId "com.chaosverse.game"
+        minSdkVersion 23
+        targetSdkVersion 34
+        versionCode **VERSIONCODE**
+        versionName '**VERSIONNAME**'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+
+    lintOptions {
+        abortOnError false
+    }
+}

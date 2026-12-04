@@ -1,0 +1,14 @@
+# Root .gitignore for CHAOSVERSE
+.screenshots/
+node_modules/
+dist/
+.firebase/
+*.log
+
+# Secrets / credentials (never commit)
+**/google-services.json
+**/GoogleService-Info.plist
+**/.env
+**/.env.*
+**/*.keystore
+**/*.jks

@@ -1,0 +1,110 @@
+# ============================================================
+# CHAOSVERSE - .gitignore
+# IMPORTANT: Never commit secrets, keys, ad configs, or build artifacts.
+# ============================================================
+
+# ===== Unity generated folders (never commit) =====
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+
+# ===== Unity meta files for generated assets =====
+# Note: We DO commit .meta files for our own scripts/assets.
+# This only ignores meta in generated folders above.
+
+# ===== Asset studio / cache =====
+[Aa]ssets/AssetStoreTools*
+[Aa]ssets/Plugins/Editor/JetBrains*
+
+# ===== Visual Studio / Rider / VSCode =====
+.vs/
+.idea/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# ===== OS files =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== CRITICAL: Secrets & configuration (NEVER COMMIT) =====
+.env
+.env.*
+*.env
+secrets.json
+google-services.json
+GoogleService-Info.plist
+google-services-desktop.json
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.key
+*.pem
+credentials.json
+service-account.json
+firebase-adminsdk*.json
+app.config
+web.config
+connectionStrings.config
+
+# ===== AdMob / Ad configs (NEVER COMMIT) =====
+ads_config.json
+ad_unit_ids.json
+admob_config.json
+*AdMob*config*
+*AdSettings*
+
+# ===== Firebase config (NEVER COMMIT real files) =====
+firebase_config.json
+remote_config.json
+crashlytics_build_id.xml
+
+# ===== Play Services / Billing (NEVER COMMIT) =====
+play_services_config.json
+billing_products.json
+in_app_products.json
+
+# ===== Build outputs =====
+*.apk
+*.aab
+*.ipa
+*.app
+*.exe
+*.dll
+*.so
+
+# ===== Crash / memory =====
+sysinfo.txt
+*.stackdump
+
+# ===== Unity crash dumps =====
+Crashlytics/
+crashlytics-build.properties
+
+# ===== Local packages / dependencies =====
+node_modules/
+package-lock.json
+
+# ===== Documentation drafts =====
+*.draft.md
+
+# Keep this file
+!.gitignore
