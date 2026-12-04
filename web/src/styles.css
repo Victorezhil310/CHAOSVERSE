@@ -732,4 +732,148 @@ html, body {
   border-radius: 22px;
   padding: 18px;
   text-align: center;
+  animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Animations & Juice */
+@keyframes floatBob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+@keyframes pulseGlow {
+  0%, 100% { filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55)); }
+  50% { filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.9)); }
+}
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.anim-bob {
+  animation: floatBob 3.2s ease-in-out infinite;
+}
+
+.anim-pop {
+  animation: popIn 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.anim-glow {
+  animation: pulseGlow 2.4s ease-in-out infinite;
+}
+
+.menu-island-img {
+  animation: floatBob 4.2s ease-in-out infinite;
+}
+
+/* Trending Side Action Pills on Main Menu */
+.trend-strip {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  z-index: 4;
+}
+
+.trend-chip {
+  border: 1.5px solid #93c5fd;
+  background: rgba(11, 30, 86, 0.85);
+  color: #f8fafc;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
+}
+
+.trend-chip:hover {
+  border-color: #fde047;
+  transform: translateY(-1px);
+}
+
+/* Puzzle & Spin Grids */
+.rune-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.rune-tile {
+  border: 2.5px solid #60a5fa;
+  border-radius: 16px;
+  padding: 14px 6px;
+  background: linear-gradient(180deg, #1d4ed8, #0f172a);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.rune-tile.lit {
+  border-color: #4ade80;
+  background: linear-gradient(180deg, #22c55e, #15803d);
+}
+
+.daily-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
+  margin: 10px 0;
+}
+
+.daily-cell {
+  background: rgba(15, 35, 95, 0.9);
+  border: 2px solid #4ca3ff;
+  border-radius: 12px;
+  padding: 8px 4px;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.daily-cell.claimed {
+  border-color: #4ade80;
+  opacity: 0.7;
+}
+
+.daily-cell.current {
+  border-color: #fde047;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.6);
+}
+
+.toast-banner {
+  position: absolute;
+  top: 106px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, #f59e0b, #ec4899);
+  border: 2px solid #fef08a;
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+  z-index: 15;
+  animation: popIn 0.2s ease;
+}
+
+.sunburst {
+  position: absolute;
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(253, 224, 71, 0.22) 0deg 15deg, transparent 15deg 30deg);
+  animation: spinSlow 16s linear infinite;
+  pointer-events: none;
 }
