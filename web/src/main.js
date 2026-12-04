@@ -623,7 +623,7 @@ function renderImpostorLobby() {
   const draw = () => {
     uiRoot.innerHTML = `
       <div class="screen anim-pop" style="background:#130833">
-        <img class="art-cover" src="/assets/impostor_scene.jpg" alt="Impostor Mode" style="opacity:0.9" />
+        <img class="art-cover" src="/assets/impostor_scene.jpg" alt="Impostor Mode" style="opacity:1" />
         <div class="screen-inner z-top">
           <div class="screen-header">
             <button class="btn-circle-blue" id="btn-back">←</button>

@@ -155,6 +155,7 @@ export class Chaosverse3D {
     this.mode = 'idle';
     this.paused = false;
     this._clearWorld();
+    this.renderer.clear();
   }
 
   _spawnBurst(pos, color, count = 10) {
