@@ -11,11 +11,11 @@ namespace Chaosverse.UI
     /// </summary>
     public static class UIFactory
     {
-        // Mythic Cel-Shaded Adventure theme tokens
-        public static Color PrimaryBlue = new Color(0.18f, 0.30f, 0.50f, 0.92f);
-        public static Color AccentGold = new Color(0.83f, 0.69f, 0.22f);
-        public static Color PanelBg = new Color(0.06f, 0.09f, 0.16f, 0.86f);
-        public static Color DarkPurple = new Color(0.08f, 0.13f, 0.24f, 0.94f);
+        // Exact CHAOSVERSE vibrant royal-blue & gold palette
+        public static Color PrimaryBlue = new Color(0.11f, 0.26f, 0.66f, 0.95f);
+        public static Color AccentGold = new Color(1f, 0.8f, 0.2f);
+        public static Color PanelBg = new Color(0.07f, 0.16f, 0.45f, 0.92f);
+        public static Color DarkPurple = new Color(0.06f, 0.14f, 0.42f, 0.96f);
 
         public static GameObject CreatePanel(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Color? bg = null)
         {
