@@ -900,10 +900,8 @@ function renderMissions() {
 }
 
 // 9. LEADERBOARD
-async function renderLeaderboard() {
+function renderLeaderboard() {
   engine.setIdle();
-  if (!remoteLb) remoteLb = await fetchRemoteLeaderboard();
-
   const baseList = activeLbTab === 'Global' ? DEFAULT_LEADERBOARD : DEFAULT_LEADERBOARD.slice(0, 3);
   const rows = [...baseList];
   if (remoteLb && remoteLb.length > 0 && activeLbTab === 'Global') {
@@ -915,6 +913,7 @@ async function renderLeaderboard() {
   }
   rows.sort((a, b) => b.trophies - a.trophies);
   const visible = showMoreLb ? rows : rows.slice(0, 5);
+  const yourRank = rows.filter((r) => r.trophies > state.trophies).length + 1;
 
   uiRoot.innerHTML = `
     <div class="screen anim-pop" style="background:${activeTheme().uiBg}">
@@ -943,9 +942,9 @@ async function renderLeaderboard() {
           .join('')}
         <div class="lb-row you">
           <div style="display:flex;align-items:center;gap:9px">
-            <span style="width:20px;font-weight:900;font-size:16px">3</span>
+            <span style="width:20px;font-weight:900;font-size:16px">${yourRank}</span>
             <div class="avatar-sq" style="width:32px;height:32px;border-radius:50%">${characterPortraitImg(state.currentCharacter)}</div>
-            <span style="font-weight:900;font-size:15px">You</span>
+            <span style="font-weight:900;font-size:15px">You (${state.displayName})</span>
           </div>
           <span style="font-weight:900;color:#fef08a">⭐ ${Math.round(state.trophies / 1000)}K</span>
         </div>
@@ -957,6 +956,15 @@ async function renderLeaderboard() {
   document.getElementById('lb-global').onclick = () => { sound.click(); activeLbTab = 'Global'; renderLeaderboard(); };
   document.getElementById('lb-friends').onclick = () => { sound.click(); activeLbTab = 'Friends'; renderLeaderboard(); };
   document.getElementById('btn-see-more').onclick = () => { sound.click(); showMoreLb = !showMoreLb; renderLeaderboard(); };
+
+  if (!remoteLb) {
+    fetchRemoteLeaderboard().then((data) => {
+      if (data) {
+        remoteLb = data;
+        if (document.getElementById('lb-global')) renderLeaderboard();
+      }
+    });
+  }
 }
 
 // 10. SETTINGS + THEME SWITCHER
