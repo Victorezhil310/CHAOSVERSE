@@ -15,6 +15,7 @@ import {
   recordMatchProgress
 } from './state.js';
 import { characterPortraitImg, crownLogoSvg } from './avatars.js';
+import { GAME_ICONS } from './icons.js';
 import { Chaosverse3D } from './scene3d.js';
 import { sound } from './audio.js';
 import {
@@ -28,6 +29,7 @@ import {
 
 const uiRoot = document.getElementById('ui-root');
 const modalRoot = document.getElementById('modal-root');
+const fxLayer = document.getElementById('fx-layer');
 const canvas3d = document.getElementById('bg-3d');
 
 const state = loadState();
@@ -47,13 +49,25 @@ function activeTheme() {
   return WORLD_THEMES.find((t) => t.id === state.currentTheme) || WORLD_THEMES[0];
 }
 
+function spawnFloatText(x, y, text, color = '#fde047') {
+  if (!fxLayer) return;
+  const el = document.createElement('div');
+  el.className = 'fx-float';
+  el.style.left = `${Math.round(x)}px`;
+  el.style.top = `${Math.round(y)}px`;
+  el.style.color = color;
+  el.textContent = text;
+  fxLayer.appendChild(el);
+  setTimeout(() => el.remove(), 860);
+}
+
 function showModal(title, bodyHtml, btnLabel = 'OK', onClose = null) {
   modalRoot.innerHTML = `
     <div class="modal-overlay">
       <div class="modal-card">
         <h2 style="margin:0 0 8px;font-family:Fredoka,sans-serif;color:#fde047">${title}</h2>
         <div style="font-size:14px;line-height:1.5;color:#e2e8f0;margin-bottom:14px">${bodyHtml}</div>
-        <button class="btn-candy btn-yellow" id="modal-ok" style="width:100%;font-size:18px;padding:10px">${btnLabel}</button>
+        <button class="btn-candy btn-yellow" id="modal-ok" style="font-size:18px;padding:10px">${btnLabel}</button>
       </div>
     </div>`;
   document.getElementById('modal-ok').onclick = () => {
@@ -70,7 +84,7 @@ function showToast(text) {
   el.id = 'live-toast';
   el.className = 'toast-banner';
   el.textContent = text;
-  document.getElementById('phone-frame').appendChild(el);
+  document.getElementById('app').appendChild(el);
   setTimeout(() => el.remove(), 2400);
 }
 
@@ -80,14 +94,14 @@ function topBarHtml() {
       <div class="user-chip">
         <div class="avatar-sq">${characterPortraitImg(state.currentCharacter)}</div>
         <div>
-          <div style="font-weight:900;font-size:13px;line-height:1.1">${state.displayName}</div>
+          <div style="font-weight:900;font-size:14px;line-height:1.1">${state.displayName}</div>
           <div style="font-size:11px;color:#fde047;font-weight:900">Lv.${state.level}</div>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:5px">
-        <div class="currency-pill">🪙 ${state.coins.toLocaleString()}</div>
-        <div class="currency-pill">💎 ${state.gems.toLocaleString()}</div>
-        <button class="btn-circle-blue" id="btn-gear" title="Settings">⚙️</button>
+      <div style="display:flex;align-items:center;gap:7px">
+        <div class="currency-pill">${GAME_ICONS.coin} ${state.coins.toLocaleString()}</div>
+        <div class="currency-pill">${GAME_ICONS.gem} ${state.gems.toLocaleString()}</div>
+        <button class="btn-circle-blue" id="btn-gear" title="Settings">${GAME_ICONS.gear}</button>
       </div>
     </div>`;
 }
@@ -95,22 +109,22 @@ function topBarHtml() {
 // 1. SPLASH SCREEN
 function renderSplash() {
   engine.setIdle();
-  let pct = 18;
+  let pct = 20;
   uiRoot.innerHTML = `
-    <div class="screen bg-royal">
+    <div class="screen" style="background:#07133f">
       <img class="art-cover" src="/assets/splash_art.jpg" alt="Chaosverse Splash" />
-      <div class="z-top anim-bob" style="text-align:center;margin-top:10px">
+      <div class="z-top anim-bob" style="text-align:center;margin-top:16px">
         ${crownLogoSvg('splash')}
-        <div style="margin-top:-4px;font-size:12px;font-weight:900;letter-spacing:2px;color:#fff;text-shadow:0 2px 6px #000">PLAY • EXPLORE • SURVIVE</div>
+        <div style="margin-top:-4px;font-size:13px;font-weight:900;letter-spacing:2.4px;color:#fff;text-shadow:0 2px 6px #000">PLAY • EXPLORE • SURVIVE</div>
       </div>
-      <div class="z-top" style="margin-top:auto;padding-bottom:18px;text-align:center">
-        <div id="load-label" style="font-weight:900;font-size:15px;text-shadow:0 2px 4px #000">Loading... ${pct}%</div>
+      <div class="z-top" style="margin-top:auto;padding-bottom:24px;text-align:center">
+        <div id="load-label" style="font-weight:900;font-size:16px;text-shadow:0 2px 6px #000">Loading... ${pct}%</div>
         <div class="progress-track"><div class="progress-fill" id="load-fill" style="width:${pct}%"></div></div>
       </div>
     </div>`;
 
   const timer = setInterval(() => {
-    pct = Math.min(100, pct + 18);
+    pct = Math.min(100, pct + 20);
     const lbl = document.getElementById('load-label');
     const fill = document.getElementById('load-fill');
     if (lbl) lbl.textContent = `Loading... ${pct}%`;
@@ -120,52 +134,54 @@ function renderSplash() {
       if (!state.introSeen) renderIntroStory();
       else renderMainMenu();
     }
-  }, 130);
+  }, 120);
 }
 
-// 1B. REAL ANIMATED CHARACTER INTRO & STORY PROLOGUE
+// 1B. CHARACTER INTRO STORY
 function renderIntroStory(step = 0) {
-  engine.setIdle();
+  engine.showMenuScene(state);
   const slides = [
     {
       char: 'king',
       speaker: 'Shadow King',
       role: 'Sky Guardian',
-      line: 'The Chaos Rift shattered the Royal Bridges! Gather the Rune Crystals, solve the Gate Locks, and reclaim the Citadel!'
+      line: 'The Chaos Rift shattered the Royal Bridges! Gather the Rune Crystals, unlock the Bridge Gate, and reclaim the Citadel!'
     },
     {
       char: 'cat',
       speaker: 'Mystic Kitty',
       role: 'Rune Trickster',
-      line: 'Step on the 3 glowing Rune Pads or solve the Vault Lock to drop the bridge barrier and defeat the Island Guardian!'
+      line: 'Step on the 3 glowing Rune Pads or solve the Vault Lock to drop the barrier and defeat the Citadel Guardian!'
     },
     {
       char: 'dragon',
       speaker: 'Blaze Drake',
       role: 'Inferno Champion',
-      line: 'Chain combos, spin the Lucky Wheel, unlock Season Pass tiers, and switch World Themes anytime!'
+      line: 'Chain 3-hit sword combos, spin the Lucky Wheel, unlock Season Pass tiers, and switch World Themes anytime!'
     }
   ];
   const s = slides[step];
   uiRoot.innerHTML = `
-    <div class="screen anim-pop" style="background:${activeTheme().uiBg}">
-      <div class="screen-header">
-        <span class="currency-pill">📖 STORY ${step + 1}/${slides.length}</span>
-        <button class="trend-chip" id="btn-skip">Skip ›</button>
-      </div>
-      <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
-        <div class="anim-bob anim-glow" style="width:185px;height:185px;border-radius:28px;overflow:hidden;border:3px solid #fbbf24;margin-bottom:16px">
-          ${characterPortraitImg(s.char)}
+    <div class="screen screen-backdrop-dim anim-pop">
+      <div class="screen-inner">
+        <div class="screen-header">
+          <span class="currency-pill">${GAME_ICONS.missions} Story ${step + 1}/${slides.length}</span>
+          <button class="trend-chip" id="btn-skip">Skip ›</button>
         </div>
-        <div style="font-family:Fredoka,sans-serif;font-size:28px;color:#fde047">${s.speaker}</div>
-        <div style="font-size:13px;font-weight:900;color:#7dd3fc;margin-bottom:12px">${s.role}</div>
-        <div style="background:rgba(12,30,86,0.9);border:2px solid #60a5fa;border-radius:18px;padding:14px 16px;font-size:14px;font-weight:700;line-height:1.5">
-          "${s.line}"
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+          <div class="anim-bob" style="width:175px;height:175px;border-radius:26px;overflow:hidden;border:3px solid #fbbf24;box-shadow:0 12px 30px rgba(0,0,0,0.6);margin-bottom:14px">
+            ${characterPortraitImg(s.char)}
+          </div>
+          <div style="font-family:Fredoka,sans-serif;font-size:30px;color:#fde047;text-shadow:0 3px 0 #451a03">${s.speaker}</div>
+          <div style="font-size:13px;font-weight:900;color:#7dd3fc;margin-bottom:12px">${s.role}</div>
+          <div style="background:rgba(10,24,72,0.92);border:2px solid #60a5fa;border-radius:18px;padding:14px 16px;font-size:14px;font-weight:700;line-height:1.5">
+            "${s.line}"
+          </div>
         </div>
+        <button class="btn-candy btn-yellow" id="btn-next-intro">
+          ${step < slides.length - 1 ? 'Next Hero' : 'Enter Chaosverse'}
+        </button>
       </div>
-      <button class="btn-candy btn-yellow" id="btn-next-intro">
-        ${step < slides.length - 1 ? 'Next Hero ▶' : 'Enter Chaosverse ▶'}
-      </button>
     </div>`;
 
   const finish = () => {
@@ -181,37 +197,36 @@ function renderIntroStory(step = 0) {
   };
 }
 
-// 2. MAIN MENU + TRENDING ENGAGEMENT STRIP
+// 2. MAIN MENU (Full-Screen Live 3D Castle & Hero Diorama + Crisp Vector UI)
 function renderMainMenu() {
-  engine.setIdle();
+  engine.showMenuScene(state);
   const theme = activeTheme();
   uiRoot.innerHTML = `
-    <div class="screen anim-pop" style="background:${theme.uiBg}">
+    <div class="screen screen-backdrop-dim anim-pop">
       ${topBarHtml()}
-      <div class="trend-strip">
-        <button class="trend-chip" id="tr-daily">🎁 Daily</button>
-        <button class="trend-chip" id="tr-spin">🎡 Spin</button>
-        <button class="trend-chip" id="tr-pass">🎖️ Pass</button>
-        <button class="trend-chip" id="tr-theme">${theme.badge} ${theme.name}</button>
-        <button class="trend-chip" id="tr-story">📖 Intro</button>
+      <div class="trend-strip z-top">
+        <button class="trend-chip" id="tr-daily">${GAME_ICONS.gift} Daily</button>
+        <button class="trend-chip" id="tr-spin">${GAME_ICONS.wheel} Spin</button>
+        <button class="trend-chip" id="tr-pass">${GAME_ICONS.star} Pass</button>
+        <button class="trend-chip" id="tr-theme">${theme.name}</button>
+        <button class="trend-chip" id="tr-story">Intro</button>
       </div>
-      <div class="menu-diorama z-top">
-        <img class="menu-island-img" src="/assets/menu_castle.jpg" alt="Castle Island" />
-        <div class="menu-logo-box anim-glow">
+
+      <div class="menu-center z-top">
+        <div class="anim-bob" style="margin-bottom:auto;margin-top:8px">
           ${crownLogoSvg('menu')}
         </div>
-        <div style="width:100%;display:flex;flex-direction:column;gap:9px;padding:0 12px;z-index:2">
-          <button class="btn-candy btn-yellow" id="btn-play">▶ PLAY</button>
-          <button class="btn-candy btn-blue" id="btn-multi">👥 MULTIPLAYER</button>
-          <button class="btn-candy btn-green" id="btn-offline">🎮 OFFLINE MODE</button>
-        </div>
+        <button class="btn-candy btn-yellow" id="btn-play">${GAME_ICONS.play} PLAY</button>
+        <button class="btn-candy btn-blue" id="btn-multi">${GAME_ICONS.multi} MULTIPLAYER</button>
+        <button class="btn-candy btn-green" id="btn-offline">${GAME_ICONS.offline} OFFLINE MODE</button>
       </div>
+
       <div class="bottom-nav z-top">
-        <button class="nav-btn" data-nav="shop"><span style="font-size:20px">🏪</span>Shop</button>
-        <button class="nav-btn" data-nav="char"><span style="font-size:20px">🦸</span>Heroes</button>
-        <button class="nav-btn" data-nav="missions"><span style="font-size:20px">📜</span>Missions</button>
-        <button class="nav-btn" data-nav="lb"><span style="font-size:20px">🏆</span>Ranking</button>
-        <button class="nav-btn" data-nav="settings"><span style="font-size:20px">☰</span>More</button>
+        <button class="nav-btn" data-nav="shop">${GAME_ICONS.shop}<span>Shop</span></button>
+        <button class="nav-btn" data-nav="char">${GAME_ICONS.heroes}<span>Heroes</span></button>
+        <button class="nav-btn" data-nav="missions">${GAME_ICONS.missions}<span>Missions</span></button>
+        <button class="nav-btn" data-nav="lb">${GAME_ICONS.ranking}<span>Ranking</span></button>
+        <button class="nav-btn" data-nav="settings">${GAME_ICONS.more}<span>More</span></button>
       </div>
     </div>`;
 
@@ -250,14 +265,13 @@ function renderMainMenu() {
   });
 }
 
-// TRENDING MODALS: DAILY REWARDS, LUCKY SPIN, BATTLE PASS, THEME SWITCHER
 function openDailyRewardsModal() {
   const nextDay = Math.min(7, (state.dailyClaimedDay || 0) + 1);
   const canClaim = state.dailyClaimedDay < 7;
   modalRoot.innerHTML = `
     <div class="modal-overlay">
       <div class="modal-card">
-        <h2 style="margin:0 0 6px;font-family:Fredoka,sans-serif;color:#fde047">🎁 7-DAY DAILY REWARDS</h2>
+        <h2 style="margin:0 0 6px;font-family:Fredoka,sans-serif;color:#fde047">7-DAY DAILY REWARDS</h2>
         <div class="daily-grid">
           ${DAILY_REWARDS.map((d) => {
             const claimed = d.day <= state.dailyClaimedDay;
@@ -265,15 +279,15 @@ function openDailyRewardsModal() {
             return `
               <div class="daily-cell ${claimed ? 'claimed' : ''} ${cur ? 'current' : ''}">
                 <div>Day ${d.day}</div>
-                <div style="font-size:22px;margin:3px 0">${d.icon}</div>
-                <div>${claimed ? '✅' : d.label}</div>
+                <div style="margin:4px 0">${d.coins > 0 ? GAME_ICONS.coin : GAME_ICONS.gem}</div>
+                <div>${claimed ? 'Claimed' : d.label}</div>
               </div>`;
           }).join('')}
         </div>
-        <button class="btn-candy btn-green" id="claim-daily" style="width:100%;font-size:17px;padding:10px;margin-top:8px">
+        <button class="btn-candy btn-green" id="claim-daily" style="font-size:17px;padding:10px;margin-top:8px">
           ${canClaim ? `Claim Day ${nextDay}!` : 'All 7 Days Claimed!'}
         </button>
-        <button class="btn-candy btn-blue" id="close-daily" style="width:100%;font-size:14px;padding:8px;margin-top:8px">Close</button>
+        <button class="btn-candy btn-blue" id="close-daily" style="font-size:14px;padding:8px;margin-top:8px">Close</button>
       </div>
     </div>`;
   document.getElementById('close-daily').onclick = () => { sound.click(); modalRoot.innerHTML = ''; };
@@ -291,19 +305,19 @@ function openDailyRewardsModal() {
 
 function openSpinWheelModal() {
   const prizes = [
-    { label: '🪙 +300 Coins', coins: 300, gems: 0 },
-    { label: '💎 +35 Gems', coins: 0, gems: 35 },
-    { label: '🪙 +1,000 Jackpot!', coins: 1000, gems: 0 },
-    { label: '💎 +75 Gems!', coins: 0, gems: 75 }
+    { label: '+300 Coins', coins: 300, gems: 0 },
+    { label: '+35 Gems', coins: 0, gems: 35 },
+    { label: '+1,000 Coins Jackpot!', coins: 1000, gems: 0 },
+    { label: '+75 Gems!', coins: 0, gems: 75 }
   ];
   modalRoot.innerHTML = `
     <div class="modal-overlay">
       <div class="modal-card">
-        <h2 style="margin:0 0 8px;font-family:Fredoka,sans-serif;color:#fde047">🎡 LUCKY SPIN WHEEL</h2>
-        <div id="wheel-box" style="font-size:66px;margin:10px 0">🎡</div>
-        <div id="spin-res" style="font-size:14px;font-weight:900;color:#7dd3fc;margin-bottom:12px">Spin for 🪙 200 Coins (or free 1st spin)!</div>
-        <button class="btn-candy btn-yellow" id="do-spin" style="width:100%;font-size:18px;padding:10px">SPIN NOW!</button>
-        <button class="btn-candy btn-blue" id="close-spin" style="width:100%;font-size:14px;padding:8px;margin-top:8px">Close</button>
+        <h2 style="margin:0 0 8px;font-family:Fredoka,sans-serif;color:#fde047">LUCKY SPIN WHEEL</h2>
+        <div id="wheel-box" style="margin:12px auto;width:72px;height:72px;display:grid;place-items:center;transform:scale(2.8)">${GAME_ICONS.wheel}</div>
+        <div id="spin-res" style="font-size:14px;font-weight:900;color:#7dd3fc;margin:14px 0">Spin for 200 Coins (free first spin!)</div>
+        <button class="btn-candy btn-yellow" id="do-spin" style="font-size:18px;padding:10px">SPIN NOW!</button>
+        <button class="btn-candy btn-blue" id="close-spin" style="font-size:14px;padding:8px;margin-top:8px">Close</button>
       </div>
     </div>`;
   document.getElementById('close-spin').onclick = () => { sound.click(); modalRoot.innerHTML = ''; };
@@ -317,7 +331,7 @@ function openSpinWheelModal() {
     state.lastSpinTime = Date.now();
     const wb = document.getElementById('wheel-box');
     wb.style.transition = 'transform 0.7s cubic-bezier(0.2,0.8,0.2,1)';
-    wb.style.transform = `rotate(${720 + Math.floor(Math.random() * 360)}deg)`;
+    wb.style.transform = `scale(2.8) rotate(${720 + Math.floor(Math.random() * 360)}deg)`;
     sound.dash();
     setTimeout(() => {
       const win = prizes[Math.floor(Math.random() * prizes.length)];
@@ -333,7 +347,7 @@ function openBattlePassModal() {
   modalRoot.innerHTML = `
     <div class="modal-overlay">
       <div class="modal-card">
-        <h2 style="margin:0 0 6px;font-family:Fredoka,sans-serif;color:#fde047">🎖️ SEASON PASS (XP: ${state.passXp})</h2>
+        <h2 style="margin:0 0 6px;font-family:Fredoka,sans-serif;color:#fde047">SEASON PASS (XP: ${state.passXp})</h2>
         <div style="max-height:260px;overflow-y:auto;text-align:left;margin:10px 0">
           ${BATTLE_PASS_TIERS.map((t) => {
             const unlocked = state.passXp >= t.xpNeed;
@@ -344,13 +358,13 @@ function openBattlePassModal() {
                   <div style="font-size:13px;color:#fde047">Tier ${t.tier} (${t.xpNeed} XP)</div>
                   <div style="font-size:12px">${t.reward}</div>
                 </div>
-                <button class="btn-candy ${claimed ? 'btn-blue' : unlocked ? 'btn-green' : 'btn-red'}" data-tier="${t.tier}" style="font-size:12px;padding:5px 10px;border-radius:10px">
+                <button class="btn-candy ${claimed ? 'btn-blue' : unlocked ? 'btn-green' : 'btn-red'}" data-tier="${t.tier}" style="width:auto;font-size:12px;padding:5px 12px;border-radius:10px">
                   ${claimed ? 'Claimed' : unlocked ? 'Claim' : 'Locked'}
                 </button>
               </div>`;
           }).join('')}
         </div>
-        <button class="btn-candy btn-blue" id="close-pass" style="width:100%;font-size:14px;padding:8px">Close</button>
+        <button class="btn-candy btn-blue" id="close-pass" style="font-size:14px;padding:8px">Close</button>
       </div>
     </div>`;
   document.getElementById('close-pass').onclick = () => { sound.click(); modalRoot.innerHTML = ''; };
@@ -373,16 +387,16 @@ function openThemeSelectorModal() {
   modalRoot.innerHTML = `
     <div class="modal-overlay">
       <div class="modal-card">
-        <h2 style="margin:0 0 8px;font-family:Fredoka,sans-serif;color:#fde047">🎨 SELECT WORLD THEME</h2>
+        <h2 style="margin:0 0 8px;font-family:Fredoka,sans-serif;color:#fde047">WORLD THEME</h2>
         <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">
           ${WORLD_THEMES.map(
             (th) => `
             <button class="btn-candy ${state.currentTheme === th.id ? 'btn-yellow' : 'btn-blue'}" data-th="${th.id}" style="font-size:16px;padding:9px">
-              ${th.badge} ${th.name} ${state.currentTheme === th.id ? '✓' : ''}
+              ${th.name} ${state.currentTheme === th.id ? '(Active)' : ''}
             </button>`
           ).join('')}
         </div>
-        <button class="btn-candy btn-green" id="close-theme" style="width:100%;font-size:15px;padding:9px">Apply</button>
+        <button class="btn-candy btn-green" id="close-theme" style="font-size:15px;padding:9px">Apply</button>
       </div>
     </div>`;
   document.getElementById('close-theme').onclick = () => { sound.click(); modalRoot.innerHTML = ''; };
@@ -397,12 +411,11 @@ function openThemeSelectorModal() {
   });
 }
 
-// INTERACTIVE IN-GAME RUNE SEQUENCE PUZZLE
 function openRunePuzzleModal(onSolved) {
   const sequence = [
-    { id: 'cyan', icon: '💎', label: 'Cyan' },
-    { id: 'gold', icon: '👑', label: 'Gold' },
-    { id: 'green', icon: '🍀', label: 'Emerald' }
+    { id: 'cyan', label: 'Cyan Crystal' },
+    { id: 'gold', label: 'Royal Crown' },
+    { id: 'green', label: 'Emerald Rune' }
   ];
   const shuffled = [...sequence].sort(() => Math.random() - 0.5);
   let step = 0;
@@ -411,14 +424,15 @@ function openRunePuzzleModal(onSolved) {
     modalRoot.innerHTML = `
       <div class="modal-overlay">
         <div class="modal-card">
-          <h2 style="margin:0 0 6px;font-family:Fredoka,sans-serif;color:#fde047">🧩 BRIDGE RUNE LOCK</h2>
-          <div style="font-size:13px;color:#bae6fd;margin-bottom:6px">Tap the Runes in order: <b>💎 Cyan → 👑 Gold → 🍀 Emerald</b></div>
+          <h2 style="margin:0 0 6px;font-family:Fredoka,sans-serif;color:#fde047">BRIDGE RUNE LOCK</h2>
+          <div style="font-size:13px;color:#bae6fd;margin-bottom:6px">Tap in order: <b>Cyan Crystal -> Royal Crown -> Emerald Rune</b></div>
           <div class="rune-grid">
             ${shuffled
               .map((r) => {
                 const idx = sequence.findIndex((x) => x.id === r.id);
                 const lit = idx < step;
-                return `<button class="rune-tile ${lit ? 'lit' : ''}" data-r="${r.id}">${r.icon}<div style="font-size:11px;margin-top:4px">${r.label}</div></button>`;
+                const ico = r.id === 'cyan' ? GAME_ICONS.gem : r.id === 'gold' ? GAME_ICONS.crown : GAME_ICONS.puzzle;
+                return `<button class="rune-tile ${lit ? 'lit' : ''}" data-r="${r.id}">${ico}<div style="font-size:11px;margin-top:6px">${r.label}</div></button>`;
               })
               .join('')}
           </div>
@@ -442,7 +456,7 @@ function openRunePuzzleModal(onSolved) {
           step = 0;
           draw();
           const msg = document.getElementById('puz-msg');
-          if (msg) msg.textContent = 'Wrong Rune! Restart: Cyan → Gold → Emerald';
+          if (msg) msg.textContent = 'Wrong Rune! Order: Cyan Crystal -> Royal Crown -> Emerald Rune';
         }
       };
     });
@@ -452,34 +466,40 @@ function openRunePuzzleModal(onSolved) {
 
 // 3. GAME MODES
 function renderModes() {
-  engine.setIdle();
+  engine.showMenuScene(state);
   const modeThumbs = {
     chaos_island: '/assets/menu_castle.jpg',
-    masked: '/assets/impostor_scene.jpg'
+    masked: '/assets/impostor_scene.jpg',
+    wormverse: '/assets/char_dragon.jpg',
+    glitch_race: '/assets/char_astronaut.jpg',
+    monster_arena: '/assets/char_knight.jpg',
+    treasure_hunt: '/assets/char_cat.jpg'
   };
   uiRoot.innerHTML = `
-    <div class="screen anim-pop" style="background:${activeTheme().uiBg}">
-      <div class="screen-header">
-        <button class="btn-circle-blue" id="btn-back">←</button>
-        <div class="screen-title">GAME MODES</div>
-        <button class="btn-circle-blue" id="btn-home">🏠</button>
-      </div>
-      <div class="modes-list">
-        ${GAME_MODES.map(
-          (m) => `
-          <button class="mode-banner" data-mode="${m.id}" style="background:${m.gradient}">
-            <div style="display:flex;align-items:center;gap:12px">
-              <div class="mode-banner-art">
-                ${modeThumbs[m.id] ? `<img src="${modeThumbs[m.id]}" alt="${m.title}" />` : m.badge}
+    <div class="screen screen-solid-royal anim-pop">
+      <div class="screen-inner">
+        <div class="screen-header">
+          <button class="btn-circle-blue" id="btn-back">←</button>
+          <div class="screen-title">GAME MODES</div>
+          <button class="btn-circle-blue" id="btn-home">${GAME_ICONS.crown}</button>
+        </div>
+        <div class="modes-list">
+          ${GAME_MODES.map(
+            (m) => `
+            <button class="mode-banner" data-mode="${m.id}" style="background:${m.gradient}">
+              <div style="display:flex;align-items:center;gap:12px">
+                <div class="mode-banner-art">
+                  <img src="${modeThumbs[m.id] || '/assets/menu_castle.jpg'}" alt="${m.title}" />
+                </div>
+                <div>
+                  <div style="font-family:Fredoka,sans-serif;font-size:20px;text-shadow:0 2px 0 rgba(0,0,0,0.4)">${m.title}</div>
+                  <div style="font-size:12px;font-weight:800;opacity:0.95">${m.desc}</div>
+                </div>
               </div>
-              <div>
-                <div style="font-family:Fredoka,sans-serif;font-size:20px;text-shadow:0 2px 0 rgba(0,0,0,0.4)">${m.title}</div>
-                <div style="font-size:12px;font-weight:800;opacity:0.95">${m.desc}</div>
-              </div>
-            </div>
-            <div class="mode-arrow">›</div>
-          </button>`
-        ).join('')}
+              <div class="mode-arrow">›</div>
+            </button>`
+          ).join('')}
+        </div>
       </div>
     </div>`;
 
@@ -495,32 +515,32 @@ function renderModes() {
   });
 }
 
-// 4. IN-GAME 3D PLAY + PUZZLE + BOSS + HUD
+// 4. IN-GAME FULL-SCREEN 3D PLAY + HUD
 function startPlayMode(modeId, stage = 1) {
   trackEvent('match_start', { mode: modeId, stage });
   uiRoot.innerHTML = `
     <div class="screen" style="background:transparent">
       <div class="hud-top">
-        <div style="display:flex;flex-direction:column;gap:5px">
-          <div class="hud-pill" id="hud-alive">🪙 Alive: 16/16</div>
-          <div class="hud-pill" id="hud-time">⏱️ 01:30 • ❤️ 100%</div>
-          <div style="display:flex;gap:5px">
-            <div class="hud-pill" id="hud-stage" style="font-size:11px;border-color:#fbbf24;color:#fde047">⭐ Lv.${stage}</div>
-            <button class="trend-chip" id="hud-puzzle-btn" style="border-color:#4ade80">🧩 Gate Lock</button>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="hud-pill" id="hud-alive">${GAME_ICONS.coin} Alive: 16/16</div>
+          <div class="hud-pill" id="hud-time">${GAME_ICONS.heart} 100% • 01:30</div>
+          <div style="display:flex;gap:6px">
+            <div class="hud-pill" id="hud-stage" style="font-size:12px;border-color:#fbbf24;color:#fde047">${GAME_ICONS.star} Lv.${stage}</div>
+            <button class="trend-chip" id="hud-puzzle-btn" style="border-color:#4ade80">${GAME_ICONS.puzzle} Gate Lock</button>
           </div>
         </div>
         <div style="display:flex;gap:8px;align-items:flex-start">
-          <canvas class="radar-map" id="hud-minimap" width="88" height="88"></canvas>
-          <button class="btn-circle-blue" id="hud-exit" style="width:32px;height:32px;font-size:14px">✕</button>
+          <canvas class="radar-map" id="hud-minimap" width="94" height="94"></canvas>
+          <button class="btn-circle-blue" id="hud-exit" style="width:34px;height:34px;font-size:15px">✕</button>
         </div>
       </div>
 
       <div class="hud-controls">
         <div class="joystick" id="joy-zone"><div class="joystick-knob" id="joy-knob"></div></div>
         <div class="hud-action-arc">
-          <button class="hud-act-btn hud-act-dash" id="btn-dash" title="Dash">💨</button>
-          <button class="hud-act-btn hud-act-atk" id="btn-atk" title="Sword">🗡️</button>
-          <button class="hud-act-btn hud-act-jump" id="btn-jump" title="Jump">🏃</button>
+          <button class="hud-act-btn hud-act-dash" id="btn-dash" title="Dash (E)">${GAME_ICONS.dash}</button>
+          <button class="hud-act-btn hud-act-atk" id="btn-atk" title="Attack (Q)">${GAME_ICONS.sword}</button>
+          <button class="hud-act-btn hud-act-jump" id="btn-jump" title="Jump (Space)">${GAME_ICONS.jump}</button>
         </div>
       </div>
     </div>`;
@@ -563,20 +583,21 @@ function startPlayMode(modeId, stage = 1) {
   engine.startMatch(modeId, state, stage, {
     minimapCanvas: minimap,
     onEvent: (msg) => showToast(msg),
+    onFloatText: (x, y, text, color) => spawnFloatText(x, y, text, color),
     onPuzzle: (done) => openRunePuzzleModal(done),
     onHud: ({ alive, total, time, hp, combo, stage: st, gateUnlocked, bossHp }) => {
       const aEl = document.getElementById('hud-alive');
       const tEl = document.getElementById('hud-time');
       const sEl = document.getElementById('hud-stage');
       const pBtn = document.getElementById('hud-puzzle-btn');
-      if (aEl) aEl.textContent = combo > 1 ? `🔥 COMBO x${combo}` : `🪙 Alive: ${alive}/${total}`;
+      if (aEl) aEl.innerHTML = combo > 1 ? `${GAME_ICONS.dash} COMBO x${combo}` : `${GAME_ICONS.coin} Alive: ${alive}/${total}`;
       if (tEl) {
         const m = String(Math.floor(time / 60)).padStart(2, '0');
         const s = String(time % 60).padStart(2, '0');
-        tEl.textContent = `⏱️ ${m}:${s} • ❤️ ${hp}%`;
+        tEl.innerHTML = `${GAME_ICONS.heart} ${hp}% • ${m}:${s}`;
       }
-      if (sEl) sEl.textContent = gateUnlocked ? `👾 Boss: ${bossHp}%` : `⭐ Lv.${st}`;
-      if (pBtn && gateUnlocked) pBtn.style.display = 'none';
+      if (sEl) sEl.innerHTML = gateUnlocked && bossHp > 0 ? `${GAME_ICONS.sword} Boss: ${bossHp}%` : `${GAME_ICONS.star} Lv.${st}`;
+      if (pBtn && (gateUnlocked || (modeId !== 'chaos_island' && modeId !== 'treasure_hunt'))) pBtn.style.display = 'none';
     },
     onEnd: ({ rank, coins, xp, score, won }) => {
       if (won) state.currentStage = (state.currentStage || 1) + 1;
@@ -593,38 +614,40 @@ function startPlayMode(modeId, stage = 1) {
 function renderImpostorLobby() {
   engine.setIdle();
   const tasks = [
-    { id: 'reactor', label: '🔌 Fix the Reactor', done: false },
-    { id: 'download', label: '💾 Download Data', done: false },
-    { id: 'report', label: '⚠️ Report Suspicious', done: false }
+    { id: 'reactor', label: 'Fix the Reactor', done: false },
+    { id: 'download', label: 'Download Data', done: false },
+    { id: 'report', label: 'Report Suspicious', done: false }
   ];
   let started = false;
 
   const draw = () => {
     uiRoot.innerHTML = `
-      <div class="screen bg-cosmic anim-pop">
-        <img class="art-cover" src="/assets/impostor_scene.jpg" alt="Impostor Mode" style="opacity:0.92" />
-        <div class="screen-header z-top">
-          <button class="btn-circle-blue" id="btn-back">←</button>
-          <div class="screen-title">IMPOSTOR MODE</div>
-          <div style="width:36px"></div>
+      <div class="screen anim-pop" style="background:#130833">
+        <img class="art-cover" src="/assets/impostor_scene.jpg" alt="Impostor Mode" style="opacity:0.9" />
+        <div class="screen-inner z-top">
+          <div class="screen-header">
+            <button class="btn-circle-blue" id="btn-back">←</button>
+            <div class="screen-title">IMPOSTOR MODE</div>
+            <div style="width:38px"></div>
+          </div>
+          <div style="text-align:center;font-weight:900;font-size:15px;color:#e0e7ff">Find the Impostor!</div>
+          <div class="anim-bob" style="text-align:center;font-size:52px;font-weight:900;color:#fde047;text-shadow:0 0 22px #f59e0b;margin-top:4px">?</div>
+          <div style="margin-top:auto;background:rgba(12,26,76,0.92);border:2px solid #4ca3ff;border-radius:18px;padding:12px 14px;margin-bottom:12px">
+            <div style="font-family:Fredoka,sans-serif;font-size:18px;color:#fff;margin-bottom:6px">Tasks:</div>
+            ${tasks
+              .map(
+                (t) => `
+                <div data-task="${t.id}" style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:rgba(7,16,52,0.8);margin-top:6px;font-weight:800;font-size:14px;cursor:pointer;border:1.5px solid ${t.done ? '#4ade80' : 'transparent'}">
+                  <span>${t.label}</span>
+                  <span style="font-size:12px;color:${t.done ? '#4ade80' : '#fbbf24'}">${t.done ? 'Done' : started ? 'Tap!' : 'Pending'}</span>
+                </div>`
+              )
+              .join('')}
+          </div>
+          <button class="btn-candy ${started ? 'btn-yellow' : 'btn-red'}" id="btn-imp">
+            ${started ? 'EJECT IMPOSTOR' : 'START'}
+          </button>
         </div>
-        <div class="z-top" style="text-align:center;font-weight:900;font-size:15px;color:#e0e7ff">Find the Impostor!</div>
-        <div class="z-top anim-bob" style="text-align:center;font-size:52px;font-weight:900;color:#fde047;text-shadow:0 0 22px #f59e0b;margin-top:4px">?</div>
-        <div class="z-top" style="margin-top:auto;background:rgba(12,26,76,0.92);border:2px solid #4ca3ff;border-radius:18px;padding:12px 14px;margin-bottom:12px">
-          <div style="font-family:Fredoka,sans-serif;font-size:18px;color:#fff;margin-bottom:6px">Tasks:</div>
-          ${tasks
-            .map(
-              (t) => `
-              <div data-task="${t.id}" style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(7,16,52,0.75);margin-top:6px;font-weight:800;font-size:14px;cursor:pointer;border:1.5px solid ${t.done ? '#4ade80' : 'transparent'}">
-                <span>${t.label}</span>
-                <span style="font-size:12px;color:${t.done ? '#4ade80' : '#fbbf24'}">${t.done ? '✅ Done' : started ? 'Tap!' : ''}</span>
-              </div>`
-            )
-            .join('')}
-        </div>
-        <button class="btn-candy ${started ? 'btn-yellow' : 'btn-red'} z-top" id="btn-imp">
-          ${started ? 'EJECT IMPOSTOR' : 'START'}
-        </button>
       </div>`;
 
     document.getElementById('btn-back').onclick = () => { sound.click(); renderModes(); };
@@ -648,7 +671,7 @@ function renderImpostorLobby() {
   draw();
 }
 
-// 6. CHARACTER (Supports Artwork View + Live Animated 3D Hero Toggle + Lore!)
+// 6. CHARACTER SCREEN
 function renderCharacter() {
   if (live3DCharacter) engine.showCharacterScene(state);
   else engine.setIdle();
@@ -659,45 +682,43 @@ function renderCharacter() {
   const activeOpt = activeCharTab === 'Skins' ? state.currentSkin : activeCharTab === 'Hats' ? state.currentHat : state.currentEffect;
 
   uiRoot.innerHTML = `
-    <div class="screen ${live3DCharacter ? '' : 'bg-cosmic'} anim-pop" style="${live3DCharacter ? 'background:transparent' : ''}">
-      <div class="screen-header z-top">
-        <button class="btn-circle-blue" id="btn-back">←</button>
-        <div class="screen-title">CHARACTER</div>
-        <button class="trend-chip" id="btn-toggle-3d">${live3DCharacter ? '🖼️ Art' : '🎮 3D Live'}</button>
-      </div>
-
-      <div class="char-stage z-top" style="${live3DCharacter ? 'border-color:rgba(56,189,248,0.65);background:transparent' : ''}">
-        ${!live3DCharacter ? `<img class="anim-bob" src="/assets/hero_character.jpg" alt="Hero Showcase" style="width:100%;height:100%;object-fit:cover;display:block" />` : ''}
-        <div style="position:absolute;left:10px;bottom:10px;right:72px;background:rgba(8,18,52,0.85);border:1.5px solid #60a5fa;border-radius:14px;padding:8px 10px">
-          <div style="font-weight:900;font-size:14px;color:#fde047">${ch.name} • <span style="color:#7dd3fc">${ch.role}</span></div>
-          <div style="font-size:11px;color:#e2e8f0;margin-top:2px">${ch.lore}</div>
+    <div class="screen ${live3DCharacter ? '' : 'screen-solid-royal'} anim-pop" style="${live3DCharacter ? 'background:transparent' : ''}">
+      <div class="screen-inner">
+        <div class="screen-header">
+          <button class="btn-circle-blue" id="btn-back">←</button>
+          <div class="screen-title">CHARACTER</div>
+          <button class="trend-chip" id="btn-toggle-3d">${live3DCharacter ? 'Artwork' : '3D Live'}</button>
         </div>
-        <div class="char-side-stack">
-          ${sideChars
-            .map(
-              (id) => `
-              <div class="char-side-card ${state.currentCharacter === id ? 'selected' : ''}" data-char="${id}">
-                ${characterPortraitImg(id)}
-              </div>`
-            )
+
+        <div class="char-stage" style="${live3DCharacter ? 'background:transparent' : ''}">
+          ${!live3DCharacter ? `<img src="/assets/hero_character.jpg" alt="Hero Showcase" style="width:100%;height:100%;object-fit:cover;display:block" />` : ''}
+          <div style="position:absolute;left:10px;bottom:10px;right:74px;background:rgba(8,18,52,0.88);border:1.5px solid #60a5fa;border-radius:14px;padding:9px 11px">
+            <div style="font-weight:900;font-size:15px;color:#fde047">${ch.name} • <span style="color:#7dd3fc">${ch.role}</span></div>
+            <div style="font-size:12px;color:#e2e8f0;margin-top:2px">${ch.lore}</div>
+          </div>
+          <div class="char-side-stack">
+            ${sideChars
+              .map(
+                (id) => `
+                <div class="char-side-card ${state.currentCharacter === id ? 'selected' : ''}" data-char="${id}">
+                  ${characterPortraitImg(id)}
+                </div>`
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div class="tabs" style="margin-bottom:6px">
+          ${['Skins', 'Hats', 'Effects']
+            .map((t) => `<button class="tab-pill ${activeCharTab === t ? 'active-orange' : ''}" data-tab="${t}">${t}</button>`)
             .join('')}
         </div>
-      </div>
+        <div class="tabs" style="margin-bottom:8px">
+          ${opts.map((o) => `<button class="tab-pill ${activeOpt === o.id ? 'active-cyan' : ''}" style="font-size:11px;padding:6px 4px" data-opt="${o.id}">${o.name}</button>`).join('')}
+        </div>
 
-      <div class="tabs z-top" style="margin-bottom:6px">
-        ${[
-          { id: 'Skins', ico: '💎' },
-          { id: 'Hats', ico: '👑' },
-          { id: 'Effects', ico: '✨' }
-        ]
-          .map((t) => `<button class="tab-pill ${activeCharTab === t.id ? 'active-orange' : ''}" data-tab="${t.id}">${t.ico} ${t.id}</button>`)
-          .join('')}
+        <button class="btn-candy btn-purple" id="btn-equip">Equip</button>
       </div>
-      <div class="tabs z-top" style="margin-bottom:8px">
-        ${opts.map((o) => `<button class="tab-pill ${activeOpt === o.id ? 'active-cyan' : ''}" style="font-size:11px;padding:6px 4px" data-opt="${o.id}">${o.name}</button>`).join('')}
-      </div>
-
-      <button class="btn-candy btn-purple z-top" id="btn-equip">Equip</button>
     </div>`;
 
   document.getElementById('btn-back').onclick = () => { sound.click(); renderMainMenu(); };
@@ -727,55 +748,57 @@ function renderCharacter() {
 
 // 7. SHOP
 function renderShop() {
-  engine.setIdle();
+  engine.showMenuScene(state);
   const shopChars = CHARACTERS.filter((c) => c.price > 0);
   uiRoot.innerHTML = `
-    <div class="screen anim-pop" style="background:${activeTheme().uiBg}">
-      <div class="screen-header">
-        <button class="btn-circle-blue" id="btn-back">←</button>
-        <div class="screen-title">SHOP</div>
-        <div class="currency-pill">🪙 ${state.coins.toLocaleString()}</div>
-      </div>
-      <div class="tabs">
-        ${['Characters', 'Skins', 'Items']
-          .map((t) => `<button class="tab-pill ${activeShopTab === t ? 'active-orange' : ''}" data-tab="${t}">${t}</button>`)
-          .join('')}
-      </div>
-      <div class="shop-grid">
-        ${
-          activeShopTab === 'Characters'
-            ? shopChars
-                .map((c) => {
-                  const owned = state.unlockedCharacters.includes(c.id);
-                  return `
-                  <div class="shop-card ${owned ? 'owned' : ''}" data-buy="${c.id}">
-                    <div class="shop-thumb">${characterPortraitImg(c.id)}</div>
-                    <div class="shop-price">${owned ? 'Owned' : `🪙 ${c.price}`}</div>
-                  </div>`;
-                })
-                .join('')
-            : activeShopTab === 'Skins'
-            ? SKINS.map(
-                (s) => `
-                <div class="shop-card ${state.unlockedSkins.includes(s.id) ? 'owned' : ''}" data-skin="${s.id}">
-                  <div class="shop-thumb" style="background:${s.armor};border:3px solid ${s.trim}"></div>
-                  <div class="shop-price">${state.unlockedSkins.includes(s.id) ? 'Owned' : `💎 ${s.price}`}</div>
-                </div>`
-              ).join('')
-            : `<div class="shop-card"><div class="shop-thumb" style="display:grid;place-items:center;font-size:40px">💰</div><div class="shop-price">💎 25</div></div>
-               <div class="shop-card"><div class="shop-thumb" style="display:grid;place-items:center;font-size:40px">⚡</div><div class="shop-price">🪙 400</div></div>
-               <div class="shop-card"><div class="shop-thumb" style="display:grid;place-items:center;font-size:40px">👑</div><div class="shop-price">💎 150</div></div>`
-        }
-      </div>
-      <div class="ad-banner">
-        <div style="display:flex;align-items:center;gap:8px">
-          <div style="font-size:34px">🪙</div>
-          <div>
-            <div style="font-family:Fredoka,sans-serif;font-size:20px;color:#fff;text-shadow:0 2px 0 #92400e">Get 1000 Coins</div>
-            <div style="font-size:11px;font-weight:900;color:#451a03">AdMob: ${ADMOB_CONFIG.rewardedId.split('/')[1]}</div>
-          </div>
+    <div class="screen screen-solid-royal anim-pop">
+      <div class="screen-inner">
+        <div class="screen-header">
+          <button class="btn-circle-blue" id="btn-back">←</button>
+          <div class="screen-title">SHOP</div>
+          <div class="currency-pill">${GAME_ICONS.coin} ${state.coins.toLocaleString()}</div>
         </div>
-        <button class="btn-candy btn-blue" id="btn-watch-ad" style="font-size:14px;padding:9px 13px;border-radius:14px">Watch Ad ▶</button>
+        <div class="tabs">
+          ${['Characters', 'Skins', 'Items']
+            .map((t) => `<button class="tab-pill ${activeShopTab === t ? 'active-orange' : ''}" data-tab="${t}">${t}</button>`)
+            .join('')}
+        </div>
+        <div class="shop-grid">
+          ${
+            activeShopTab === 'Characters'
+              ? shopChars
+                  .map((c) => {
+                    const owned = state.unlockedCharacters.includes(c.id);
+                    return `
+                    <div class="shop-card ${owned ? 'owned' : ''}" data-buy="${c.id}">
+                      <div class="shop-thumb">${characterPortraitImg(c.id)}</div>
+                      <div class="shop-price">${owned ? 'Owned' : `${GAME_ICONS.coin} ${c.price}`}</div>
+                    </div>`;
+                  })
+                  .join('')
+              : activeShopTab === 'Skins'
+              ? SKINS.map(
+                  (s) => `
+                  <div class="shop-card ${state.unlockedSkins.includes(s.id) ? 'owned' : ''}" data-skin="${s.id}">
+                    <div class="shop-thumb" style="background:${s.armor};border:3px solid ${s.trim}"></div>
+                    <div class="shop-price">${state.unlockedSkins.includes(s.id) ? 'Owned' : `${GAME_ICONS.gem} ${s.price}`}</div>
+                  </div>`
+                ).join('')
+              : `<div class="shop-card"><div class="shop-thumb" style="display:grid;place-items:center">${GAME_ICONS.coin}</div><div class="shop-price">${GAME_ICONS.gem} 25</div></div>
+                 <div class="shop-card"><div class="shop-thumb" style="display:grid;place-items:center">${GAME_ICONS.dash}</div><div class="shop-price">${GAME_ICONS.coin} 400</div></div>
+                 <div class="shop-card"><div class="shop-thumb" style="display:grid;place-items:center">${GAME_ICONS.crown}</div><div class="shop-price">${GAME_ICONS.gem} 150</div></div>`
+          }
+        </div>
+        <div class="ad-banner">
+          <div style="display:flex;align-items:center;gap:10px">
+            <div style="transform:scale(1.8);margin:0 4px">${GAME_ICONS.coin}</div>
+            <div>
+              <div style="font-family:Fredoka,sans-serif;font-size:20px;color:#fff;text-shadow:0 2px 0 #92400e">Get 1000 Coins</div>
+              <div style="font-size:11px;font-weight:900;color:#451a03">AdMob: ${ADMOB_CONFIG.rewardedId.split('/')[1]}</div>
+            </div>
+          </div>
+          <button class="btn-candy btn-blue" id="btn-watch-ad" style="width:auto;font-size:14px;padding:9px 14px;border-radius:14px">Watch Ad ▶</button>
+        </div>
       </div>
     </div>`;
 
@@ -799,7 +822,7 @@ function renderShop() {
         sound.coin();
         renderShop();
       } else {
-        showModal('Need More Coins', `You need 🪙 ${c.price} to unlock ${c.name}.`);
+        showModal('Need More Coins', `You need ${c.price} Coins to unlock ${c.name}.`);
       }
     };
   });
@@ -832,45 +855,47 @@ function renderShop() {
 
 // 8. MISSIONS
 function renderMissions() {
-  engine.setIdle();
+  engine.showMenuScene(state);
   uiRoot.innerHTML = `
-    <div class="screen anim-pop" style="background:${activeTheme().uiBg}">
-      <div class="screen-header">
-        <button class="btn-circle-blue" id="btn-back">←</button>
-        <div class="screen-title">MISSIONS</div>
-        <div class="currency-pill">🪙 ${state.coins.toLocaleString()}</div>
-      </div>
-      <div style="flex:1;overflow-y:auto">
-        ${state.missions
-          .map((m) => {
-            const pct = Math.round((m.progress / m.target) * 100);
-            const ready = !m.claimed && m.progress >= m.target;
-            return `
-            <div class="mission-card">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-                <div style="display:flex;align-items:center;gap:10px">
-                  <div style="font-size:28px">${m.icon}</div>
-                  <div>
-                    <div style="font-size:15px;font-weight:900">${m.category}</div>
-                    <div style="font-size:12px;color:#cbd5e1;font-weight:700">${m.title}</div>
+    <div class="screen screen-solid-royal anim-pop">
+      <div class="screen-inner">
+        <div class="screen-header">
+          <button class="btn-circle-blue" id="btn-back">←</button>
+          <div class="screen-title">MISSIONS</div>
+          <div class="currency-pill">${GAME_ICONS.coin} ${state.coins.toLocaleString()}</div>
+        </div>
+        <div style="flex:1;overflow-y:auto">
+          ${state.missions
+            .map((m) => {
+              const pct = Math.round((m.progress / m.target) * 100);
+              const ready = !m.claimed && m.progress >= m.target;
+              return `
+              <div class="mission-card">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                  <div style="display:flex;align-items:center;gap:10px">
+                    <div>${GAME_ICONS.missions}</div>
+                    <div>
+                      <div style="font-size:15px;font-weight:900">${m.category}</div>
+                      <div style="font-size:12px;color:#cbd5e1;font-weight:700">${m.title}</div>
+                    </div>
                   </div>
+                  <button class="btn-candy ${ready ? 'btn-green' : 'btn-blue'}" data-m="${m.id}" style="width:auto;font-size:13px;padding:6px 12px;border-radius:10px">
+                    ${m.claimed ? 'Done' : ready ? 'Claim' : 'Go'}
+                  </button>
                 </div>
-                <button class="btn-candy ${ready ? 'btn-green' : 'btn-blue'}" data-m="${m.id}" style="font-size:13px;padding:5px 11px;border-radius:10px">
-                  ${m.claimed ? 'Done' : ready ? 'Claim' : 'Go'}
-                </button>
-              </div>
-              <div style="display:flex;align-items:center;gap:10px">
-                <div class="mission-track">
-                  <div class="mission-fill" style="width:${pct}%"></div>
-                  <div class="mission-txt">${m.progress}/${m.target}</div>
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div class="mission-track">
+                    <div class="mission-fill" style="width:${pct}%"></div>
+                    <div class="mission-txt">${m.progress}/${m.target}</div>
+                  </div>
+                  <div class="currency-pill">${GAME_ICONS.coin} ${m.rewardCoins >= 1000 ? `${m.rewardCoins / 1000}K` : m.rewardCoins}</div>
                 </div>
-                <div class="currency-pill" style="background:#0f172a">🪙 ${m.rewardCoins >= 1000 ? `${m.rewardCoins / 1000}K` : m.rewardCoins}</div>
-              </div>
-            </div>`;
-          })
-          .join('')}
+              </div>`;
+            })
+            .join('')}
+        </div>
+        <button class="btn-candy btn-green" id="btn-claim-all">${GAME_ICONS.gift} Claim All</button>
       </div>
-      <button class="btn-candy btn-green" id="btn-claim-all">🎁 Claim All</button>
     </div>`;
 
   document.getElementById('btn-back').onclick = () => { sound.click(); renderMainMenu(); };
@@ -895,13 +920,13 @@ function renderMissions() {
       if (!m.claimed && m.progress >= m.target) { m.claimed = true; total += m.rewardCoins; }
     });
     if (total > 0) { addReward(state, { coins: total }); sound.victory(); renderMissions(); }
-    else showModal('Keep Playing!', 'Finish any mission bar to claim its gold coins.');
+    else showModal('Keep Playing!', 'Finish any mission progress bar to claim its gold coins.');
   };
 }
 
 // 9. LEADERBOARD
 function renderLeaderboard() {
-  engine.setIdle();
+  engine.showMenuScene(state);
   const baseList = activeLbTab === 'Global' ? DEFAULT_LEADERBOARD : DEFAULT_LEADERBOARD.slice(0, 3);
   const rows = [...baseList];
   if (remoteLb && remoteLb.length > 0 && activeLbTab === 'Global') {
@@ -916,40 +941,42 @@ function renderLeaderboard() {
   const yourRank = rows.filter((r) => r.trophies > state.trophies).length + 1;
 
   uiRoot.innerHTML = `
-    <div class="screen anim-pop" style="background:${activeTheme().uiBg}">
-      <div class="screen-header">
-        <button class="btn-circle-blue" id="btn-back">←</button>
-        <div class="screen-title">LEADERBOARD</div>
-        <div style="width:36px"></div>
-      </div>
-      <div class="tabs">
-        <button class="tab-pill ${activeLbTab === 'Global' ? 'active-cyan' : ''}" id="lb-global">Global</button>
-        <button class="tab-pill ${activeLbTab === 'Friends' ? 'active-cyan' : ''}" id="lb-friends">Friends</button>
-      </div>
-      <div style="flex:1;overflow-y:auto">
-        ${visible
-          .map(
-            (r, i) => `
-            <div class="lb-row">
-              <div style="display:flex;align-items:center;gap:9px">
-                <span style="width:20px;font-weight:900;font-size:16px">${i === 0 ? '👑' : i + 1}</span>
-                <div class="avatar-sq" style="width:32px;height:32px;border-radius:50%">${characterPortraitImg(r.avatar)}</div>
-                <span style="font-weight:900;font-size:15px">${r.name}</span>
-              </div>
-              <span style="font-weight:900;color:#fde047">⭐ ${Math.round(r.trophies / 1000)}K</span>
-            </div>`
-          )
-          .join('')}
-        <div class="lb-row you">
-          <div style="display:flex;align-items:center;gap:9px">
-            <span style="width:20px;font-weight:900;font-size:16px">${yourRank}</span>
-            <div class="avatar-sq" style="width:32px;height:32px;border-radius:50%">${characterPortraitImg(state.currentCharacter)}</div>
-            <span style="font-weight:900;font-size:15px">You (${state.displayName})</span>
-          </div>
-          <span style="font-weight:900;color:#fef08a">⭐ ${Math.round(state.trophies / 1000)}K</span>
+    <div class="screen screen-solid-royal anim-pop">
+      <div class="screen-inner">
+        <div class="screen-header">
+          <button class="btn-circle-blue" id="btn-back">←</button>
+          <div class="screen-title">LEADERBOARD</div>
+          <div style="width:38px"></div>
         </div>
+        <div class="tabs">
+          <button class="tab-pill ${activeLbTab === 'Global' ? 'active-cyan' : ''}" id="lb-global">Global</button>
+          <button class="tab-pill ${activeLbTab === 'Friends' ? 'active-cyan' : ''}" id="lb-friends">Friends</button>
+        </div>
+        <div style="flex:1;overflow-y:auto">
+          ${visible
+            .map(
+              (r, i) => `
+              <div class="lb-row">
+                <div style="display:flex;align-items:center;gap:9px">
+                  <span style="width:22px;font-weight:900;font-size:16px">${i === 0 ? GAME_ICONS.ranking : i + 1}</span>
+                  <div class="avatar-sq" style="width:34px;height:34px;border-radius:50%">${characterPortraitImg(r.avatar)}</div>
+                  <span style="font-weight:900;font-size:15px">${r.name}</span>
+                </div>
+                <span style="font-weight:900;color:#fde047;display:inline-flex;align-items:center;gap:4px">${GAME_ICONS.star} ${Math.round(r.trophies / 1000)}K</span>
+              </div>`
+            )
+            .join('')}
+          <div class="lb-row you">
+            <div style="display:flex;align-items:center;gap:9px">
+              <span style="width:22px;font-weight:900;font-size:16px">${yourRank}</span>
+              <div class="avatar-sq" style="width:34px;height:34px;border-radius:50%">${characterPortraitImg(state.currentCharacter)}</div>
+              <span style="font-weight:900;font-size:15px">You (${state.displayName})</span>
+            </div>
+            <span style="font-weight:900;color:#fef08a;display:inline-flex;align-items:center;gap:4px">${GAME_ICONS.star} ${Math.round(state.trophies / 1000)}K</span>
+          </div>
+        </div>
+        <button class="btn-candy btn-blue" id="btn-see-more" style="font-size:15px;padding:10px">${showMoreLb ? 'Show Less ▲' : 'See More ▼'}</button>
       </div>
-      <button class="btn-candy btn-blue" id="btn-see-more" style="font-size:15px;padding:10px">${showMoreLb ? 'Show Less ▲' : 'See More ▼'}</button>
     </div>`;
 
   document.getElementById('btn-back').onclick = () => { sound.click(); renderMainMenu(); };
@@ -967,34 +994,36 @@ function renderLeaderboard() {
   }
 }
 
-// 10. SETTINGS + THEME SWITCHER
+// 10. SETTINGS
 function renderSettings() {
-  engine.setIdle();
+  engine.showMenuScene(state);
   uiRoot.innerHTML = `
-    <div class="screen anim-pop" style="background:${activeTheme().uiBg}">
-      <div class="screen-header">
-        <button class="btn-circle-blue" id="btn-back">←</button>
-        <div class="screen-title">SETTINGS</div>
-        <div style="width:36px"></div>
+    <div class="screen screen-solid-royal anim-pop">
+      <div class="screen-inner">
+        <div class="screen-header">
+          <button class="btn-circle-blue" id="btn-back">←</button>
+          <div class="screen-title">SETTINGS</div>
+          <div style="width:38px"></div>
+        </div>
+        <div class="setting-row"><span>Music</span><button class="toggle ${state.settings.music ? 'on' : ''}" id="tog-music"></button></div>
+        <div class="setting-row"><span>SFX</span><button class="toggle ${state.settings.sfx ? 'on' : ''}" id="tog-sfx"></button></div>
+        <div class="setting-row">
+          <span>World Theme</span>
+          <select class="select-pill" id="sel-theme">${WORLD_THEMES.map((t) => `<option value="${t.id}" ${state.currentTheme === t.id ? 'selected' : ''}>${t.name}</option>`).join('')}</select>
+        </div>
+        <div class="setting-row">
+          <span>Graphics Quality</span>
+          <select class="select-pill" id="sel-qual">${['Low', 'Medium', 'High'].map((q) => `<option ${state.settings.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select>
+        </div>
+        <div class="setting-row">
+          <span>Language</span>
+          <select class="select-pill" id="sel-lang">${['English', 'Español', 'Français', 'Deutsch'].map((l) => `<option ${state.settings.language === l ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        </div>
+        <div class="setting-row" id="row-priv" style="cursor:pointer"><span>Privacy Policy</span><span>›</span></div>
+        <div class="setting-row" id="row-terms" style="cursor:pointer"><span>Terms of Service</span><span>›</span></div>
+        <div class="setting-row" id="row-about" style="cursor:pointer"><span>About</span><span>›</span></div>
+        <button class="btn-candy btn-red" id="btn-logout" style="margin-top:auto">Logout</button>
       </div>
-      <div class="setting-row"><span>🎵 Music</span><button class="toggle ${state.settings.music ? 'on' : ''}" id="tog-music"></button></div>
-      <div class="setting-row"><span>🔊 SFX</span><button class="toggle ${state.settings.sfx ? 'on' : ''}" id="tog-sfx"></button></div>
-      <div class="setting-row">
-        <span>🎨 World Theme</span>
-        <select class="select-pill" id="sel-theme">${WORLD_THEMES.map((t) => `<option value="${t.id}" ${state.currentTheme === t.id ? 'selected' : ''}>${t.name}</option>`).join('')}</select>
-      </div>
-      <div class="setting-row">
-        <span>Graphics Quality</span>
-        <select class="select-pill" id="sel-qual">${['Low', 'Medium', 'High'].map((q) => `<option ${state.settings.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select>
-      </div>
-      <div class="setting-row">
-        <span>Language</span>
-        <select class="select-pill" id="sel-lang">${['English', 'Español', 'Français', 'Deutsch'].map((l) => `<option ${state.settings.language === l ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      </div>
-      <div class="setting-row" id="row-priv" style="cursor:pointer"><span>Privacy Policy</span><span>›</span></div>
-      <div class="setting-row" id="row-terms" style="cursor:pointer"><span>Terms of Service</span><span>›</span></div>
-      <div class="setting-row" id="row-about" style="cursor:pointer"><span>About</span><span>›</span></div>
-      <button class="btn-candy btn-red" id="btn-logout" style="margin-top:auto">Logout</button>
     </div>`;
 
   document.getElementById('btn-back').onclick = () => { sound.click(); renderMainMenu(); };
@@ -1027,30 +1056,32 @@ function renderSettings() {
   document.getElementById('row-priv').onclick = () =>
     showModal('Privacy Policy', `Package: <code>${ADMOB_CONFIG.packageName}</code><br/>Firebase: <code>${firebaseStatus.projectId}</code>`);
   document.getElementById('row-terms').onclick = () =>
-    showModal('Terms of Service', 'CHAOSVERSE original 3D run, puzzle & boss party game.');
+    showModal('Terms of Service', 'CHAOSVERSE 3D adventure party game.');
   document.getElementById('row-about').onclick = () =>
-    showModal('About CHAOSVERSE', `Version 0.2.0 • Stage ${state.currentStage}<br/>AdMob App ID: <code>${ADMOB_CONFIG.appId}</code>`);
+    showModal('About CHAOSVERSE', `Version 0.3.0 • Stage ${state.currentStage}<br/>AdMob App ID: <code>${ADMOB_CONFIG.appId}</code>`);
   document.getElementById('btn-logout').onclick = () => {
     localStorage.clear();
     location.reload();
   };
 }
 
-// 11. VICTORY (With Spinning Sunburst Rays!)
+// 11. VICTORY
 function renderVictory({ rank, coins, xp, won, modeId }) {
   engine.setIdle();
   uiRoot.innerHTML = `
-    <div class="screen victory-bg anim-pop" style="align-items:center;justify-content:center;text-align:center;position:relative;overflow:hidden">
+    <div class="screen victory-bg anim-pop" style="justify-content:center;text-align:center;position:relative;overflow:hidden">
       <div class="sunburst"></div>
-      <div class="anim-bob z-top" style="font-size:74px;filter:drop-shadow(0 6px 12px rgba(0,0,0,0.5))">👑</div>
+      <div class="anim-bob z-top" style="transform:scale(2.2);margin-bottom:14px">${GAME_ICONS.crown}</div>
       <div class="victory-title z-top">${won ? 'VICTORY!' : 'TRY AGAIN!'}</div>
       <div class="z-top" style="font-family:Fredoka,sans-serif;font-size:32px;margin-bottom:14px">Rank #${rank}</div>
       <div class="z-top" style="display:flex;flex-direction:column;gap:8px;margin-bottom:26px;font-size:26px;font-weight:900">
-        <div>🪙 +${coins}</div>
-        <div>⭐ +${xp}</div>
+        <div style="display:inline-flex;align-items:center;justify-content:center;gap:8px">${GAME_ICONS.coin} +${coins}</div>
+        <div style="display:inline-flex;align-items:center;justify-content:center;gap:8px">${GAME_ICONS.star} +${xp}</div>
       </div>
-      <button class="btn-candy btn-yellow z-top" id="btn-cont" style="width:76%">${won ? `Continue (Level ${state.currentStage})` : 'Continue'}</button>
-      <button class="btn-candy btn-blue z-top" id="btn-menu" style="width:76%;margin-top:10px;font-size:17px;padding:10px">Main Menu</button>
+      <div class="z-top" style="width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px">
+        <button class="btn-candy btn-yellow" id="btn-cont">${won ? `Continue (Level ${state.currentStage})` : 'Continue'}</button>
+        <button class="btn-candy btn-blue" id="btn-menu" style="font-size:17px;padding:10px">Main Menu</button>
+      </div>
     </div>`;
 
   document.getElementById('btn-cont').onclick = () => {
