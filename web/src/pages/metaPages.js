@@ -358,6 +358,7 @@ export function mountSettingsPage({ uiRoot, engine, user, onUserReset, onBack })
         </div>
         <div class="setting-row"><span>Music</span><button class="toggle ${user.settings.music ? 'on' : ''}" id="st-music"></button></div>
         <div class="setting-row"><span>SFX</span><button class="toggle ${user.settings.sfx ? 'on' : ''}" id="st-sfx"></button></div>
+        <div class="setting-row"><span>Voice Announcer</span><button class="toggle ${user.settings.voice !== false ? 'on' : ''}" id="st-voice"></button></div>
         <div class="setting-row">
           <span>Graphics Quality</span>
           <select class="select-pill" id="st-qual">${['Low', 'Medium', 'High'].map((q) => `<option ${user.settings.quality === q ? 'selected' : ''}>${q}</option>`).join('')}</select>
@@ -378,13 +379,19 @@ export function mountSettingsPage({ uiRoot, engine, user, onUserReset, onBack })
   };
   document.getElementById('st-music').onclick = () => {
     user.settings.music = !user.settings.music;
-    audioLayer.setSettings(user.settings.music, user.settings.sfx);
+    audioLayer.setSettings(user.settings.music, user.settings.sfx, user.settings.voice !== false);
     saveUserData(user);
     mountSettingsPage({ uiRoot, engine, user, onUserReset, onBack });
   };
   document.getElementById('st-sfx').onclick = () => {
     user.settings.sfx = !user.settings.sfx;
-    audioLayer.setSettings(user.settings.music, user.settings.sfx);
+    audioLayer.setSettings(user.settings.music, user.settings.sfx, user.settings.voice !== false);
+    saveUserData(user);
+    mountSettingsPage({ uiRoot, engine, user, onUserReset, onBack });
+  };
+  document.getElementById('st-voice').onclick = () => {
+    user.settings.voice = !(user.settings.voice !== false);
+    audioLayer.setSettings(user.settings.music, user.settings.sfx, user.settings.voice);
     saveUserData(user);
     mountSettingsPage({ uiRoot, engine, user, onUserReset, onBack });
   };

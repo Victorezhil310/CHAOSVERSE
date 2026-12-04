@@ -3,6 +3,7 @@ class RunnerAudio {
     this.ctx = null;
     this.musicEnabled = true;
     this.sfxEnabled = true;
+    this.voiceEnabled = true;
     this._bgmTimer = null;
     this._step = 0;
     this._coinStreak = 0;
@@ -42,6 +43,14 @@ class RunnerAudio {
     setTimeout(() => this.tone(540, 0.09, 'triangle', 0.1), 40);
   }
   slide() { this.tone(210, 0.09, 'sawtooth', 0.07); }
+  attack() {
+    this.tone(760, 0.05, 'sawtooth', 0.12);
+    setTimeout(() => this.tone(420, 0.07, 'triangle', 0.1), 30);
+  }
+  explosion() {
+    this.tone(95, 0.28, 'sawtooth', 0.18);
+    setTimeout(() => this.tone(62, 0.34, 'triangle', 0.2), 40);
+  }
   coin() {
     const pitch = 880 + (this._coinStreak % 6) * 65;
     this._coinStreak++;
@@ -53,15 +62,30 @@ class RunnerAudio {
   }
   crash() {
     this._coinStreak = 0;
-    this.tone(110, 0.24, 'sawtooth', 0.18);
+    this.explosion();
   }
   victory() {
     [523, 659, 784, 1046, 1318].forEach((f, i) => setTimeout(() => this.tone(f, 0.16, 'triangle', 0.14), i * 95));
   }
 
-  setSettings(music, sfx) {
+  speak(text) {
+    if (!this.voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = 1.15;
+      utter.pitch = 1.05;
+      utter.volume = 0.7;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // ignore if speech synthesis is blocked
+    }
+  }
+
+  setSettings(music, sfx, voice = true) {
     this.musicEnabled = music;
     this.sfxEnabled = sfx;
+    this.voiceEnabled = voice;
     if (!music && this._bgmTimer) {
       clearInterval(this._bgmTimer);
       this._bgmTimer = null;

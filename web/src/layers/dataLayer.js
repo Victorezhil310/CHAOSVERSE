@@ -69,6 +69,7 @@ function createFreshUser() {
     settings: {
       music: true,
       sfx: true,
+      voice: true,
       quality: 'High',
       language: 'English'
     }

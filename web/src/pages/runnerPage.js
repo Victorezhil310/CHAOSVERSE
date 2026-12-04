@@ -24,7 +24,7 @@ export function mountRunnerPage({ uiRoot, engine, user, showToast, onExitHub, on
       </div>
 
       <div style="margin-top:8px;font-size:12px;font-weight:800;text-shadow:0 2px 4px #000;opacity:0.9">
-        Swipe or A/D: Switch Lane • W/Space: Jump • S: Slide
+        Swipe or A/D: Lane • W/Space: Jump • S: Slide • F: Strike
       </div>
 
       <div class="hud-controls">
@@ -32,7 +32,8 @@ export function mountRunnerPage({ uiRoot, engine, user, showToast, onExitHub, on
           <button class="hud-act-btn" id="pad-left" style="position:static;width:58px;height:58px;font-size:22px">◀</button>
           <button class="hud-act-btn" id="pad-right" style="position:static;width:58px;height:58px;font-size:22px">▶</button>
         </div>
-        <div style="display:flex;gap:10px">
+        <div style="display:flex;gap:10px;align-items:flex-end">
+          <button class="hud-act-btn" id="pad-attack" title="Weapon Strike (F)" style="position:static;width:58px;height:58px;background:rgba(239,68,68,0.85);border-color:#fde047">${GAME_ICONS.sword}</button>
           <button class="hud-act-btn hud-act-dash" id="pad-slide" style="position:static;width:58px;height:58px;font-size:20px">▼</button>
           <button class="hud-act-btn hud-act-jump" id="pad-jump" style="position:static;width:64px;height:64px">${GAME_ICONS.jump}</button>
         </div>
@@ -43,6 +44,7 @@ export function mountRunnerPage({ uiRoot, engine, user, showToast, onExitHub, on
   document.getElementById('pad-right').onclick = () => engine.moveRight();
   document.getElementById('pad-jump').onclick = () => engine.jump();
   document.getElementById('pad-slide').onclick = () => engine.slide();
+  document.getElementById('pad-attack').onclick = () => engine.attack();
   document.getElementById('run-pause').onclick = () => {
     audioLayer.click();
     engine.paused = !engine.paused;

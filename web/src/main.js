@@ -20,7 +20,7 @@ const canvas3d = document.getElementById('bg-3d');
 let user = loadUserData();
 const engine = new KingRunner3D(canvas3d);
 engine.setQuality(user.settings.quality);
-audioLayer.setSettings(user.settings.music, user.settings.sfx);
+audioLayer.setSettings(user.settings.music, user.settings.sfx, user.settings.voice ?? true);
 engine.start();
 
 function showToast(text) {
@@ -99,7 +99,7 @@ function goSettings() {
     onUserReset: (fresh) => {
       user = fresh;
       engine.setQuality(user.settings.quality);
-      audioLayer.setSettings(user.settings.music, user.settings.sfx);
+      audioLayer.setSettings(user.settings.music, user.settings.sfx, user.settings.voice ?? true);
       goHub();
     },
     onBack: goHub

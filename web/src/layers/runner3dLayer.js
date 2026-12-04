@@ -1,17 +1,34 @@
 import * as THREE from 'three';
-import { RUNNERS, TRACK_WORLDS } from './dataLayer.js';
+import { TRACK_WORLDS } from './dataLayer.js';
 import { audioLayer } from './audioLayer.js';
+import { GameEventBus } from '../engine/eventBus.js';
+import { createTextureLibrary } from '../engine/textures.js';
+import { createMaterialLibrary } from '../engine/materials.js';
+import {
+  buildHeroModel,
+  buildVehicleCart,
+  buildHoverCar,
+  buildChaserBoss,
+  buildPatrolDroneEnemy
+} from '../engine/models.js';
+import { VfxSystem } from '../engine/vfx.js';
+import { updateHeroAnimation } from '../engine/animations.js';
+import { LANES, stepHeroPhysics, checkObstacleImpact } from '../engine/physics.js';
+import { AiSystem } from '../engine/aiSystem.js';
 
-const LANES = [-2.9, 0, 2.9];
 const CHUNK_LEN = 18;
 const CHUNK_COUNT = 12;
 
 export class KingRunner3D {
   constructor(canvas) {
     this.canvas = canvas;
+    this.bus = new GameEventBus();
+
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.shadowMap.enabled = true;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.05;
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 280);
@@ -28,11 +45,15 @@ export class KingRunner3D {
     this.scene.add(this._worldGroup);
     this._worldGroup.add(this._backdropGroup, this._trackGroup, this._entityGroup);
 
+    this.textures = createTextureLibrary();
+    this.mats = createMaterialLibrary(this.textures);
+    this.vfx = new VfxSystem(this._entityGroup);
+    this.ai = new AiSystem(this._entityGroup);
+
     this._chunks = [];
     this._obstacles = [];
     this._coins = [];
     this._powerups = [];
-    this._particles = [];
 
     this._callbacks = {};
     this._touchStart = null;
@@ -56,7 +77,10 @@ export class KingRunner3D {
       const dx = e.clientX - this._touchStart.x;
       const dy = e.clientY - this._touchStart.y;
       this._touchStart = null;
-      if (Math.hypot(dx, dy) < 22) return;
+      if (Math.hypot(dx, dy) < 22) {
+        this.attack();
+        return;
+      }
       if (Math.abs(dx) > Math.abs(dy)) {
         if (dx < 0) this.moveLeft();
         else this.moveRight();
@@ -107,6 +131,7 @@ export class KingRunner3D {
     else if (k === 'd' || k === 'arrowright') this.moveRight();
     else if (k === 'w' || k === 'arrowup' || k === ' ') this.jump();
     else if (k === 's' || k === 'arrowdown') this.slide();
+    else if (k === 'f' || k === 'e') this.attack();
   }
 
   moveLeft() {
@@ -136,7 +161,7 @@ export class KingRunner3D {
       this._runner.slideTimer = 0;
       this._runner.flip = 0.01;
       audioLayer.jump();
-      this._burst(this._runner.mesh.position, '#38bdf8', 7);
+      this.vfx.sparkle(this._runner.mesh.position, '#38bdf8', 7);
     }
   }
 
@@ -146,100 +171,33 @@ export class KingRunner3D {
     if (!this._runner.onGround) this._runner.vy = -24;
     this._runner.slideTimer = 0.65;
     audioLayer.slide();
+    this.vfx.smoke(this._runner.mesh.position, 4);
   }
 
-  _buildRunnerMesh(runnerId) {
-    const def = RUNNERS.find((r) => r.id === runnerId) || RUNNERS[0];
-    const root = new THREE.Group();
+  attack() {
+    if (this.mode !== 'run' || this.paused || !this._runner) return;
+    if (this._runner.attackTimer > 0) return;
+    this._runner.attackTimer = 0.28;
+    audioLayer.attack();
+    this.vfx.fire(this._runner.mesh.position, 5);
 
-    const bodyMat = new THREE.MeshStandardMaterial({ color: def.color, roughness: 0.35, metalness: 0.25 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: def.trim, roughness: 0.2, metalness: 0.72 });
-    const cloakMat = new THREE.MeshStandardMaterial({ color: def.cloak, roughness: 0.55 });
-    const faceMat = new THREE.MeshStandardMaterial({ color: '#090d1f', roughness: 0.85 });
-    const eyeMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
-
-    const bodyPivot = new THREE.Group();
-    root.add(bodyPivot);
-    root.userData.body = bodyPivot;
-
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.46, 0.88, 12), bodyMat);
-    torso.position.y = 0.85;
-    torso.castShadow = true;
-    bodyPivot.add(torso);
-
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.46, 0.14, 12), trimMat);
-    belt.position.y = 0.6;
-    bodyPivot.add(belt);
-
-    const cape = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.9, 0.1), cloakMat);
-    cape.position.set(0, 0.88, 0.36);
-    cape.rotation.x = -0.32;
-    bodyPivot.add(cape);
-    root.userData.cape = cape;
-
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 14), bodyMat);
-    head.position.y = 1.54;
-    head.castShadow = true;
-    const face = new THREE.Mesh(new THREE.SphereGeometry(0.31, 12, 12), faceMat);
-    face.position.set(0, 1.52, -0.18);
-    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 8), eyeMat);
-    eyeL.position.set(-0.11, 1.55, -0.44);
-    const eyeR = eyeL.clone();
-    eyeR.position.x = 0.11;
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.21, 0.24, 6), trimMat);
-    crown.position.y = 2.02;
-    bodyPivot.add(head, face, eyeL, eyeR, crown);
-
-    const armGeo = new THREE.CylinderGeometry(0.11, 0.1, 0.56, 8);
-    const armL = new THREE.Mesh(armGeo, bodyMat);
-    armL.position.set(-0.48, 0.95, 0);
-    const armR = armL.clone();
-    armR.position.x = 0.48;
-    bodyPivot.add(armL, armR);
-    root.userData.armL = armL;
-    root.userData.armR = armR;
-
-    const legGeo = new THREE.CylinderGeometry(0.13, 0.12, 0.52, 8);
-    const legL = new THREE.Mesh(legGeo, bodyMat);
-    legL.position.set(-0.18, 0.28, 0);
-    const legR = legL.clone();
-    legR.position.x = 0.18;
-    bodyPivot.add(legL, legR);
-    root.userData.legL = legL;
-    root.userData.legR = legR;
-
-    const shield = new THREE.Mesh(
-      new THREE.SphereGeometry(1.18, 16, 16),
-      new THREE.MeshBasicMaterial({ color: '#38bdf8', wireframe: true, transparent: true, opacity: 0.48 })
-    );
-    shield.position.y = 1.05;
-    shield.visible = false;
-    root.add(shield);
-    root.userData.shield = shield;
-
-    return root;
-  }
-
-  _buildChaserMesh() {
-    const g = new THREE.Group();
-    const body = new THREE.Mesh(
-      new THREE.SphereGeometry(0.95, 14, 14),
-      new THREE.MeshStandardMaterial({ color: '#7c3aed', roughness: 0.4 })
-    );
-    body.position.y = 1.05;
-    const hornMat = new THREE.MeshStandardMaterial({ color: '#fbbf24' });
-    const hL = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.65, 8), hornMat);
-    hL.position.set(-0.5, 1.9, 0);
-    hL.rotation.z = 0.35;
-    const hR = hL.clone();
-    hR.position.x = 0.5;
-    hR.rotation.z = -0.35;
-    const eye1 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: '#ef4444' }));
-    eye1.position.set(-0.3, 1.2, -0.78);
-    const eye2 = eye1.clone();
-    eye2.position.x = 0.3;
-    g.add(body, hL, hR, eye1, eye2);
-    return g;
+    // Smash nearby wooden crates / hurdles directly ahead in the player's lane!
+    const r = this._runner;
+    for (let i = 0; i < this._obstacles.length; i++) {
+      const ob = this._obstacles[i];
+      if (ob.destroyed || ob.type === 'ramp' || ob.type === 'cart') continue;
+      const inLane = Math.abs(ob.mesh.position.x - r.x) < 1.35;
+      const inStrikeZ = ob.mesh.position.z > -6.5 && ob.mesh.position.z < 1.0;
+      if (inLane && inStrikeZ) {
+        ob.destroyed = true;
+        ob.mesh.visible = false;
+        r.score += 100;
+        r.coins += 3;
+        audioLayer.explosion();
+        this.vfx.explosion(ob.mesh.position, '#fbbf24');
+        this._shake = Math.max(this._shake, 0.16);
+      }
+    }
   }
 
   _buildHorizonBackdrop(biome) {
@@ -247,13 +205,11 @@ export class KingRunner3D {
       this._backdropGroup.remove(this._backdropGroup.children[0]);
     }
 
-    // Glowing Sun / Moon + Layered Distant Mountains + Skyline + Clouds
     const sunColor = biome === 'aicity' ? '#ec4899' : '#fef08a';
     const sun = new THREE.Mesh(new THREE.SphereGeometry(12, 20, 20), new THREE.MeshBasicMaterial({ color: sunColor }));
     sun.position.set(0, 34, -155);
     this._backdropGroup.add(sun);
 
-    // Distant Mountain Range Ring (always visible on horizon!)
     const mtnMat = new THREE.MeshStandardMaterial({
       color: biome === 'aicity' ? '#1e1b4b' : biome === 'city' ? '#475569' : '#334155',
       roughness: 0.9
@@ -270,7 +226,6 @@ export class KingRunner3D {
       this._backdropGroup.add(peak, cap);
     }
 
-    // Clouds
     const cloudMat = new THREE.MeshStandardMaterial({ color: biome === 'aicity' ? '#6d28d9' : '#ffffff', roughness: 0.9 });
     for (let i = 0; i < 8; i++) {
       const cl = new THREE.Mesh(new THREE.SphereGeometry(4, 10, 10), cloudMat);
@@ -285,7 +240,8 @@ export class KingRunner3D {
     this._obstacles = [];
     this._coins = [];
     this._powerups = [];
-    this._particles = [];
+    this.vfx.clear();
+    this.ai.clear();
     while (this._trackGroup.children.length > 0) this._trackGroup.remove(this._trackGroup.children[0]);
     while (this._entityGroup.children.length > 0) this._entityGroup.remove(this._entityGroup.children[0]);
   }
@@ -298,15 +254,19 @@ export class KingRunner3D {
   }
 
   _addChunkScenery(g, biome) {
-    // Left and Right rich layered scenery: Forest, Mountains, Normal City, AI City!
     [-1, 1].forEach((side) => {
       if (biome === 'forest' || biome === 'mountains') {
-        // Multi-tier pine forest
-        const trunkMat = new THREE.MeshStandardMaterial({ color: '#78350f' });
-        const leaf1 = new THREE.MeshStandardMaterial({ color: '#15803d' });
-        const leaf2 = new THREE.MeshStandardMaterial({ color: '#22c55e' });
+        // Reflective Water Canal alongside the forest/mountain track!
+        const canal = new THREE.Mesh(new THREE.PlaneGeometry(3.4, CHUNK_LEN), this.mats.water);
+        canal.rotation.x = -Math.PI / 2;
+        canal.position.set(side * 6.8, -0.22, 0);
+        g.add(canal);
+
+        const trunkMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.85 });
+        const leaf1 = new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.7 });
+        const leaf2 = new THREE.MeshStandardMaterial({ color: '#22c55e', roughness: 0.65 });
         [-5, 4].forEach((oz, k) => {
-          const x = side * (7.2 + k * 2.5);
+          const x = side * (9.5 + k * 2.6);
           const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.46, 2.2, 7), trunkMat);
           trunk.position.set(x, 1.1, oz);
           const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.9, 2.8, 8), leaf1);
@@ -315,73 +275,48 @@ export class KingRunner3D {
           c2.position.set(x, 4.4, oz);
           g.add(trunk, c1, c2);
         });
-        // Roadside mountain ridge
+
         if (biome === 'mountains') {
           const ridge = new THREE.Mesh(
             new THREE.ConeGeometry(6.5, 13, 5),
             new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.9 })
           );
-          ridge.position.set(side * 16.5, 6.2, 0);
+          ridge.position.set(side * 17.5, 6.2, 0);
           const snow = new THREE.Mesh(
             new THREE.ConeGeometry(2.6, 5.2, 5),
-            new THREE.MeshStandardMaterial({ color: '#f8fafc' })
+            new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 })
           );
-          snow.position.set(side * 16.5, 10.2, 0);
+          snow.position.set(side * 17.5, 10.2, 0);
           g.add(ridge, snow);
         }
       } else if (biome === 'city') {
-        // Normal City Skyscrapers + Lit Windows + Streetlamps
         const h1 = 10 + Math.random() * 9;
-        const bldg = new THREE.Mesh(
-          new THREE.BoxGeometry(5.6, h1, 6.4),
-          new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.55 })
-        );
+        const bldg = new THREE.Mesh(new THREE.BoxGeometry(5.6, h1, 6.4), this.mats.cityBuilding);
         bldg.position.set(side * 9.8, h1 / 2 - 0.2, -3);
-        const winBand = new THREE.Mesh(
-          new THREE.BoxGeometry(5.7, h1 * 0.72, 4.6),
-          new THREE.MeshBasicMaterial({ color: '#fef08a' })
-        );
-        winBand.position.set(side * 9.8, h1 * 0.52, -3);
 
         const h2 = 7 + Math.random() * 6;
-        const bldg2 = new THREE.Mesh(
-          new THREE.BoxGeometry(5.2, h2, 5.8),
-          new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.6 })
-        );
+        const bldg2 = new THREE.Mesh(new THREE.BoxGeometry(5.2, h2, 5.8), this.mats.cityBuilding);
         bldg2.position.set(side * 10.5, h2 / 2 - 0.2, 5.2);
 
-        // Streetlamp
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.2, 6), new THREE.MeshStandardMaterial({ color: '#1e293b' }));
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.2, 6), this.mats.metalDark);
         pole.position.set(side * 5.6, 2.0, 0);
         const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 8), new THREE.MeshBasicMaterial({ color: '#fde047' }));
         bulb.position.set(side * 5.3, 4.1, 0);
-        g.add(bldg, winBand, bldg2, pole, bulb);
+        g.add(bldg, bldg2, pole, bulb);
       } else {
-        // AI Cyber City: Neon Skyscrapers + Glowing Strips + Floating Holorings + Drones
         const h1 = 14 + Math.random() * 10;
-        const tower = new THREE.Mesh(
-          new THREE.BoxGeometry(5.4, h1, 6.0),
-          new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.7, roughness: 0.25 })
-        );
+        const tower = new THREE.Mesh(new THREE.BoxGeometry(5.4, h1, 6.0), this.mats.cyberBuilding);
         tower.position.set(side * 9.8, h1 / 2 - 0.2, 0);
         const neonColor = side < 0 ? '#22d3ee' : '#ec4899';
-        const strip = new THREE.Mesh(
-          new THREE.BoxGeometry(0.25, h1 - 1, 6.1),
-          new THREE.MeshBasicMaterial({ color: neonColor })
-        );
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.25, h1 - 1, 6.1), new THREE.MeshBasicMaterial({ color: neonColor }));
         strip.position.set(side * 7.1, h1 / 2 - 0.2, 0);
-        const drone = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshBasicMaterial({ color: '#38bdf8' }));
-        drone.position.set(side * 5.5, 5.5, 3);
-        g.add(tower, strip, drone);
+        g.add(tower, strip);
       }
     });
 
-    // Overhead Neon Arch on AI City
-    if (biome === 'aicity' && Math.random() < 0.45) {
-      const arch = new THREE.Mesh(
-        new THREE.TorusGeometry(5.4, 0.16, 8, 24, Math.PI),
-        new THREE.MeshBasicMaterial({ color: '#22d3ee' })
-      );
+    // Overhead Glass / Neon Sky-Arch in City & AI Cyber City
+    if (biome === 'aicity' && Math.random() < 0.5) {
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(5.4, 0.18, 8, 24, Math.PI), this.mats.glassNeon);
       arch.position.set(0, 0.2, 0);
       g.add(arch);
     }
@@ -393,7 +328,7 @@ export class KingRunner3D {
 
     const road = new THREE.Mesh(
       new THREE.BoxGeometry(9.6, 0.5, CHUNK_LEN),
-      new THREE.MeshStandardMaterial({ color: this._theme.track, roughness: 0.75 })
+      this.mats.roadByBiome(biome, this._theme.track)
     );
     road.position.y = -0.25;
     road.receiveShadow = true;
@@ -401,21 +336,24 @@ export class KingRunner3D {
 
     const sideMat = new THREE.MeshStandardMaterial({ color: this._theme.ground, roughness: 0.85 });
     const leftSide = new THREE.Mesh(new THREE.BoxGeometry(28, 0.4, CHUNK_LEN), sideMat);
-    leftSide.position.set(-18.8, -0.5, 0);
+    leftSide.position.set(-22.2, -0.5, 0);
     const rightSide = leftSide.clone();
-    rightSide.position.x = 18.8;
+    rightSide.position.x = 22.2;
     g.add(leftSide, rightSide);
 
-    const stripeMat = new THREE.MeshBasicMaterial({ color: biome === 'aicity' ? '#22d3ee' : '#f8fafc', transparent: true, opacity: 0.55 });
+    const stripeMat = new THREE.MeshBasicMaterial({
+      color: biome === 'aicity' ? '#22d3ee' : '#f8fafc',
+      transparent: true,
+      opacity: 0.55
+    });
     [-1.45, 1.45].forEach((sx) => {
       const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.02, CHUNK_LEN - 2), stripeMat);
       stripe.position.set(sx, 0.02, 0);
       g.add(stripe);
     });
 
-    const railMat = new THREE.MeshStandardMaterial({ color: this._theme.rail, metalness: 0.45, roughness: 0.35 });
     [-4.85, 4.85].forEach((rx) => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.75, CHUNK_LEN), railMat);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.75, CHUNK_LEN), this.mats.metalGold);
       rail.position.set(rx, 0.35, 0);
       g.add(rail);
     });
@@ -426,21 +364,26 @@ export class KingRunner3D {
     return g;
   }
 
-  _spawnObstaclesForZ(zPos, safe = false) {
-    const coinMat = new THREE.MeshStandardMaterial({ color: '#fbbf24', metalness: 0.75, roughness: 0.2 });
-
+  _spawnObstaclesForZ(zPos, safe = false, biome = 'forest') {
     const coinLane = Math.floor(Math.random() * 3);
     for (let i = 0; i < 4; i++) {
-      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.14, 12), coinMat);
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.14, 14), this.mats.coin);
       c.rotation.x = Math.PI / 2;
       c.position.set(LANES[coinLane], 0.9, zPos - i * 2.5);
       this._entityGroup.add(c);
       this._coins.push({ mesh: c, collected: false });
     }
 
+    // Spawn ambient NPC hover-traffic on outer city avenues
+    if ((biome === 'city' || biome === 'aicity') && Math.random() < 0.5) {
+      const side = Math.random() < 0.5 ? -1 : 1;
+      const hover = buildHoverCar(this.mats, biome === 'aicity');
+      this.ai.spawnNpcVehicle(hover, side, zPos - 4, biome === 'aicity' ? 1.35 : 1.15);
+    }
+
     if (safe) return;
 
-    if (Math.random() < 0.24) {
+    if (Math.random() < 0.25) {
       const types = [
         { id: 'magnet', color: '#ec4899' },
         { id: 'shield', color: '#38bdf8' },
@@ -454,53 +397,49 @@ export class KingRunner3D {
       this._powerups.push({ mesh: orb, type: pick.id, collected: false });
     }
 
+    // Chance to spawn an autonomous Patrolling AI Drone Enemy
+    if (Math.random() < 0.26) {
+      const drone = buildPatrolDroneEnemy(this.mats);
+      this.ai.spawnEnemy(drone, Math.floor(Math.random() * 3), zPos - 8);
+    }
+
     const lanePick = Math.floor(Math.random() * 3);
     const kindRoll = Math.random();
-    if (kindRoll < 0.35) {
-      const hurdle = new THREE.Mesh(
-        new THREE.BoxGeometry(2.35, 1.05, 0.55),
-        new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.4 })
-      );
+    if (kindRoll < 0.28) {
+      const hurdle = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.05, 0.55), this.mats.hazard);
       hurdle.position.set(LANES[lanePick], 0.52, zPos - 1);
       this._entityGroup.add(hurdle);
-      this._obstacles.push({ mesh: hurdle, lane: lanePick, type: 'hurdle', hit: false });
-    } else if (kindRoll < 0.67) {
+      this._obstacles.push({ mesh: hurdle, lane: lanePick, type: 'hurdle', hit: false, destroyed: false });
+    } else if (kindRoll < 0.52) {
+      // Destructible Wooden Supply Crate (smashable with Weapon F!)
+      const crate = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.3, 1.4), this.mats.crate);
+      crate.position.set(LANES[lanePick], 0.65, zPos - 1);
+      this._entityGroup.add(crate);
+      this._obstacles.push({ mesh: crate, lane: lanePick, type: 'crate', zLen: 1.4, hit: false, destroyed: false });
+    } else if (kindRoll < 0.74) {
       const arch = new THREE.Group();
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.2, 0.65), new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.35 }));
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(2.55, 1.2, 0.65), this.mats.hazard);
       beam.position.y = 2.05;
-      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.6, 0.35), new THREE.MeshStandardMaterial({ color: '#475569' }));
+      const pL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.6, 0.35), this.mats.metalDark);
       pL.position.set(-1.15, 1.3, 0);
       const pR = pL.clone();
       pR.position.x = 1.15;
       arch.add(beam, pL, pR);
       arch.position.set(LANES[lanePick], 0, zPos - 1);
       this._entityGroup.add(arch);
-      this._obstacles.push({ mesh: arch, lane: lanePick, type: 'high_beam', hit: false });
+      this._obstacles.push({ mesh: arch, lane: lanePick, type: 'high_beam', hit: false, destroyed: false });
     } else {
-      // Detailed Royal Cart with Wheels & Headlights
-      const cartGroup = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(2.25, 2.1, 5.2), new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.35 }));
-      body.position.y = 1.25;
-      const trim = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.25, 5.25), new THREE.MeshStandardMaterial({ color: '#fbbf24', metalness: 0.6 }));
-      trim.position.y = 2.25;
-      const hlL = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), new THREE.MeshBasicMaterial({ color: '#fef08a' }));
-      hlL.position.set(-0.65, 0.9, 2.62);
-      const hlR = hlL.clone();
-      hlR.position.x = 0.65;
-      cartGroup.add(body, trim, hlL, hlR);
+      const cartGroup = buildVehicleCart(this.mats, biome);
       cartGroup.position.set(LANES[lanePick], 0, zPos - 3);
       this._entityGroup.add(cartGroup);
-      this._obstacles.push({ mesh: cartGroup, lane: lanePick, type: 'cart', zLen: 5.2, hit: false });
+      this._obstacles.push({ mesh: cartGroup, lane: lanePick, type: 'cart', zLen: 5.2, hit: false, destroyed: false });
 
-      if (Math.random() < 0.55) {
-        const ramp = new THREE.Mesh(
-          new THREE.BoxGeometry(2.15, 0.3, 3.2),
-          new THREE.MeshStandardMaterial({ color: '#fbbf24', roughness: 0.5 })
-        );
+      if (Math.random() < 0.58) {
+        const ramp = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.3, 3.2), this.mats.metalGold);
         ramp.rotation.x = 0.58;
         ramp.position.set(LANES[lanePick], 0.85, zPos + 1.0);
         this._entityGroup.add(ramp);
-        this._obstacles.push({ mesh: ramp, lane: lanePick, type: 'ramp', zLen: 3.2, hit: false });
+        this._obstacles.push({ mesh: ramp, lane: lanePick, type: 'ramp', zLen: 3.2, hit: false, destroyed: false });
       }
     }
   }
@@ -516,7 +455,7 @@ export class KingRunner3D {
       this._makeChunk(12 - i * CHUNK_LEN, this._theme.biome);
     }
 
-    const mesh = this._buildRunnerMesh(user.selectedRunner);
+    const mesh = buildHeroModel(user.selectedRunner, this.mats);
     mesh.position.set(0, 0, 0);
     this._entityGroup.add(mesh);
     this._menuRunner = mesh;
@@ -532,17 +471,14 @@ export class KingRunner3D {
     this._applyTheme(user.selectedWorld);
     this._buildHorizonBackdrop(this._theme.biome);
 
-    const ped = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.9, 2.2, 0.45, 24),
-      new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.6, roughness: 0.25 })
-    );
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.2, 0.45, 24), this.mats.metalDark);
     ped.position.y = -0.22;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.06, 10, 36), new THREE.MeshBasicMaterial({ color: '#38bdf8' }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.06, 10, 36), this.mats.glassNeon);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.03;
     this._entityGroup.add(ped, ring);
 
-    const mesh = this._buildRunnerMesh(user.selectedRunner);
+    const mesh = buildHeroModel(user.selectedRunner, this.mats);
     mesh.scale.setScalar(1.32);
     mesh.rotation.y = Math.PI;
     this._entityGroup.add(mesh);
@@ -563,18 +499,19 @@ export class KingRunner3D {
     for (let i = 0; i < CHUNK_COUNT; i++) {
       const z = 12 - i * CHUNK_LEN;
       this._makeChunk(z, this._theme.biome);
-      this._spawnObstaclesForZ(z, i < 3);
+      this._spawnObstaclesForZ(z, i < 3, this._theme.biome);
     }
 
-    const mesh = this._buildRunnerMesh(user.selectedRunner);
+    const mesh = buildHeroModel(user.selectedRunner, this.mats);
     this._entityGroup.add(mesh);
 
-    const chaser = this._buildChaserMesh();
+    const chaser = buildChaserBoss(this.mats);
     chaser.position.set(0, 0, 4.2);
     this._entityGroup.add(chaser);
 
     this._runner = {
       id: user.selectedRunner,
+      mode: 'run',
       mesh,
       chaser,
       upgrades: user.upgrades,
@@ -586,6 +523,7 @@ export class KingRunner3D {
       lean: 0,
       flip: 0,
       slideTimer: 0,
+      attackTimer: 0,
       speed: 18.0,
       distance: 0,
       coins: 0,
@@ -597,29 +535,13 @@ export class KingRunner3D {
       jetTimer: 0,
       invulnTimer: 0,
       chaserDist: 4.0,
-      biomeIndex: TRACK_WORLDS.findIndex((w) => w.id === user.selectedWorld),
+      biomeIndex: Math.max(0, TRACK_WORLDS.findIndex((w) => w.id === user.selectedWorld)),
       ended: false
     };
 
     this.camera.position.set(0, 4.8, 7.6);
     this.camera.lookAt(0, 1.5, -8);
-  }
-
-  _burst(pos, color, count = 10) {
-    const geo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
-    const mat = new THREE.MeshBasicMaterial({ color });
-    for (let i = 0; i < count; i++) {
-      const m = new THREE.Mesh(geo, mat);
-      m.position.set(pos.x, pos.y + 0.8, pos.z);
-      this._entityGroup.add(m);
-      this._particles.push({
-        mesh: m,
-        vx: (Math.random() - 0.5) * 6,
-        vy: 2 + Math.random() * 4.5,
-        vz: (Math.random() - 0.5) * 6,
-        life: 0.45
-      });
-    }
+    audioLayer.speak(`${this._theme.name}. Ready, Run!`);
   }
 
   _activatePowerup(type) {
@@ -629,24 +551,52 @@ export class KingRunner3D {
     if (type === 'magnet') {
       r.magnetTimer = 8 + (r.upgrades.magnet || 1) * 1.5;
       this._callbacks.onBanner?.('COIN MAGNET ACTIVE!');
+      audioLayer.speak('Coin Magnet!');
     } else if (type === 'shield') {
       r.shieldTimer = 10 + (r.upgrades.shield || 1) * 1.5;
       this._callbacks.onBanner?.('ROYAL SHIELD ACTIVE!');
+      audioLayer.speak('Shield Active!');
     } else if (type === 'multiplier') {
       r.multTimer = 10 + (r.upgrades.multiplier || 1) * 1.5;
       this._callbacks.onBanner?.('2X GOLD MULTIPLIER!');
+      audioLayer.speak('Double Gold!');
     } else if (type === 'jet') {
       r.jetTimer = 4.5 + (r.upgrades.jet || 1) * 1.0;
       this._callbacks.onBanner?.('SKY JET BOOST!');
-      const coinMat = new THREE.MeshStandardMaterial({ color: '#fbbf24', metalness: 0.75, roughness: 0.2 });
+      audioLayer.speak('Sky Jet!');
       for (let i = 0; i < 14; i++) {
-        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.14, 12), coinMat);
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.14, 14), this.mats.coin);
         c.rotation.x = Math.PI / 2;
         c.position.set(LANES[i % 3], 6.4, -8 - i * 3.2);
         this._entityGroup.add(c);
         this._coins.push({ mesh: c, collected: false });
       }
     }
+  }
+
+  _handlePlayerHit() {
+    const r = this._runner;
+    if (r.shieldTimer > 0) {
+      r.shieldTimer = 0;
+      r.invulnTimer = 1.6;
+      this._shake = 0.28;
+      audioLayer.crash();
+      audioLayer.speak('Shield Saved You!');
+      this.vfx.explosion(r.mesh.position, '#38bdf8');
+      this._callbacks.onBanner?.('SHIELD SAVED YOU!');
+      return;
+    }
+
+    r.ended = true;
+    this._shake = 0.38;
+    audioLayer.crash();
+    this.vfx.explosion(r.mesh.position, '#ef4444');
+    this._callbacks.onCrash?.({
+      distance: Math.round(r.distance),
+      coins: r.coins,
+      score: r.score,
+      powerupsPicked: r.powerupsPicked
+    });
   }
 
   start() {
@@ -663,6 +613,9 @@ export class KingRunner3D {
 
       const dt = Math.min(this._clock.getDelta(), 0.05);
       const elapsed = this._clock.elapsedTime;
+
+      // Scroll water texture gently for dynamic water surface realism
+      this.textures.waterRipple.offset.y -= dt * 0.65;
 
       if (this.mode === 'menu' && this._menuRunner) {
         this._updateMenuRunner(dt, elapsed);
@@ -685,13 +638,12 @@ export class KingRunner3D {
       ch.position.z += spd * dt;
       if (ch.position.z > 24) ch.position.z -= CHUNK_COUNT * CHUNK_LEN;
     });
-    const m = this._menuRunner;
-    const s = Math.sin(elapsed * 14) * 0.55;
-    m.userData.legL.rotation.x = s;
-    m.userData.legR.rotation.x = -s;
-    m.userData.armL.rotation.x = -s * 0.7;
-    m.userData.armR.rotation.x = s * 0.7;
-    m.userData.cape.rotation.x = -0.45 + Math.sin(elapsed * 10) * 0.12;
+    updateHeroAnimation(
+      this._menuRunner,
+      { mode: 'menu', speed: 12, onGround: true, slideTimer: 0, jetTimer: 0, shieldTimer: 0, attackTimer: 0, flip: 0 },
+      dt,
+      elapsed
+    );
   }
 
   _updateRun(dt, elapsed) {
@@ -701,13 +653,13 @@ export class KingRunner3D {
     r.distance += stepZ * 0.5;
     r.score += Math.round(stepZ * (r.id === 'king' ? 1.1 : 1));
 
-    // Seamless Biome Progression every 250m (Forest -> Mountains -> Normal City -> AI City!)
-    const targetIdx = (Math.floor(r.distance / 250) + Math.max(0, r.biomeIndex)) % TRACK_WORLDS.length;
+    const targetIdx = (Math.floor(r.distance / 250) + r.biomeIndex) % TRACK_WORLDS.length;
     const desiredWorld = TRACK_WORLDS[targetIdx];
     if (desiredWorld && desiredWorld.id !== this._theme.id) {
       this._applyTheme(desiredWorld.id);
       this._buildHorizonBackdrop(desiredWorld.biome);
       this._callbacks.onBanner?.(`ENTERING ${desiredWorld.name.toUpperCase()}!`);
+      audioLayer.speak(`Entering ${desiredWorld.name}`);
     }
 
     r.magnetTimer = Math.max(0, r.magnetTimer - dt);
@@ -716,72 +668,15 @@ export class KingRunner3D {
     r.jetTimer = Math.max(0, r.jetTimer - dt);
     r.invulnTimer = Math.max(0, r.invulnTimer - dt);
     r.chaserDist = Math.min(4.8, r.chaserDist + dt * 0.4);
-    r.mesh.userData.shield.visible = r.shieldTimer > 0;
-    r.mesh.userData.shield.rotation.y += dt * 3;
 
-    const targetX = LANES[r.lane];
-    r.x += (targetX - r.x) * Math.min(1, dt * 15);
-    r.lean *= 0.86;
-    r.mesh.position.x = r.x;
-    r.mesh.userData.body.rotation.z = r.lean;
+    stepHeroPhysics(r, this._obstacles, dt);
+    updateHeroAnimation(r.mesh, r, dt, elapsed);
 
-    if (r.jetTimer > 0) {
-      r.y += (6.2 - r.y) * Math.min(1, dt * 7);
-      r.vy = 0;
-      r.onGround = false;
-      r.mesh.userData.body.scale.set(1, 1, 1);
-      r.mesh.userData.body.rotation.x = -0.35;
-    } else {
-      if (r.slideTimer > 0) {
-        r.slideTimer -= dt;
-        r.mesh.userData.body.scale.set(1.15, 0.52, 1.15);
-        r.mesh.userData.body.rotation.x = -0.45;
-      } else {
-        r.mesh.userData.body.scale.set(1, 1, 1);
-      }
-
-      r.vy -= 36 * dt;
-      r.y += r.vy * dt;
-
-      let floorY = 0;
-      this._obstacles.forEach((ob) => {
-        if (ob.lane === r.lane && ob.type === 'cart') {
-          const zDiff = Math.abs(ob.mesh.position.z - r.mesh.position.z);
-          if (zDiff < 2.8 && r.y >= 1.9) floorY = Math.max(floorY, 2.3);
-        } else if (ob.lane === r.lane && ob.type === 'ramp') {
-          const zDiff = ob.mesh.position.z - r.mesh.position.z;
-          if (zDiff > -1.6 && zDiff < 1.6) {
-            const rampY = ((1.6 - zDiff) / 3.2) * 2.3;
-            floorY = Math.max(floorY, rampY);
-          }
-        }
-      });
-
-      if (r.y <= floorY) {
-        r.y = floorY;
-        r.vy = 0;
-        r.onGround = true;
-        r.flip = 0;
-        if (r.slideTimer <= 0) r.mesh.userData.body.rotation.x = 0.08;
-      } else if (r.flip > 0) {
-        r.flip += dt * 13;
-        r.mesh.userData.body.rotation.x = -Math.min(Math.PI * 2, r.flip);
-      }
+    if (r.jetTimer > 0 && Math.random() < 0.6) {
+      this.vfx.fire(r.mesh.position, 2);
+      this.vfx.smoke(r.mesh.position, 1);
     }
-    r.mesh.position.y = r.y;
 
-    const stride = Math.sin(elapsed * (14 + r.speed * 0.25)) * 0.65;
-    r.mesh.userData.legL.rotation.x = r.onGround ? stride : 0.4;
-    r.mesh.userData.legR.rotation.x = r.onGround ? -stride : -0.4;
-    r.mesh.userData.armL.rotation.x = -stride * 0.8;
-    r.mesh.userData.armR.rotation.x = stride * 0.8;
-    r.mesh.userData.cape.rotation.x = -0.48 + Math.sin(elapsed * 12) * 0.14;
-
-    r.chaser.position.x += (r.x - r.chaser.position.x) * dt * 6;
-    r.chaser.position.z = r.chaserDist;
-    r.chaser.position.y = Math.abs(Math.sin(elapsed * 11)) * 0.45;
-
-    // Recycle Chunks with current biome scenery!
     for (let i = 0; i < this._chunks.length; i++) {
       const ch = this._chunks[i];
       ch.position.z += stepZ;
@@ -790,8 +685,8 @@ export class KingRunner3D {
         this._trackGroup.remove(ch);
         const fresh = this._makeChunk(newZ, this._theme.biome);
         this._chunks[i] = fresh;
-        this._chunks.pop(); // remove duplicate pushed by _makeChunk
-        this._spawnObstaclesForZ(newZ, false);
+        this._chunks.pop();
+        this._spawnObstaclesForZ(newZ, false, this._theme.biome);
       }
     }
 
@@ -802,14 +697,19 @@ export class KingRunner3D {
       if (r.magnetTimer > 0 && !c.collected && c.mesh.position.z > -12 && c.mesh.position.z < 3) {
         c.mesh.position.lerp(new THREE.Vector3(r.x, r.y + 0.9, 0), 0.22);
       }
-      if (!c.collected && Math.abs(c.mesh.position.z) < 1.15 && Math.abs(c.mesh.position.x - r.x) < 1.15 && Math.abs(c.mesh.position.y - (r.y + 0.8)) < 1.35) {
+      if (
+        !c.collected &&
+        Math.abs(c.mesh.position.z) < 1.15 &&
+        Math.abs(c.mesh.position.x - r.x) < 1.15 &&
+        Math.abs(c.mesh.position.y - (r.y + 0.8)) < 1.35
+      ) {
         c.collected = true;
         c.mesh.visible = false;
         const mult = (r.multTimer > 0 ? 2 : 1) * (r.id === 'cat' ? 1.15 : 1);
         r.coins += Math.round(1 * mult);
         r.score += 25;
         audioLayer.coin();
-        this._burst(c.mesh.position, '#fbbf24', 5);
+        this.vfx.sparkle(c.mesh.position, '#fbbf24', 5);
       }
       if (c.mesh.position.z > 10 || c.collected) {
         this._entityGroup.remove(c.mesh);
@@ -821,10 +721,15 @@ export class KingRunner3D {
       const pu = this._powerups[i];
       pu.mesh.position.z += stepZ;
       pu.mesh.rotation.y += dt * 3;
-      if (!pu.collected && Math.abs(pu.mesh.position.z) < 1.2 && Math.abs(pu.mesh.position.x - r.x) < 1.2 && Math.abs(pu.mesh.position.y - (r.y + 0.8)) < 1.5) {
+      if (
+        !pu.collected &&
+        Math.abs(pu.mesh.position.z) < 1.2 &&
+        Math.abs(pu.mesh.position.x - r.x) < 1.2 &&
+        Math.abs(pu.mesh.position.y - (r.y + 0.8)) < 1.5
+      ) {
         pu.collected = true;
         pu.mesh.visible = false;
-        this._burst(pu.mesh.position, '#38bdf8', 12);
+        this.vfx.sparkle(pu.mesh.position, '#38bdf8', 12);
         this._activatePowerup(pu.type);
       }
       if (pu.mesh.position.z > 10 || pu.collected) {
@@ -836,60 +741,33 @@ export class KingRunner3D {
     for (let i = this._obstacles.length - 1; i >= 0; i--) {
       const ob = this._obstacles[i];
       ob.mesh.position.z += stepZ;
-
-      const zHalf = ob.zLen ? ob.zLen * 0.5 : 0.45;
-      const inLane = Math.abs(ob.mesh.position.x - r.x) < 1.05;
-      const inZ = Math.abs(ob.mesh.position.z) < zHalf + 0.42;
-
-      if (!ob.hit && inLane && inZ && r.invulnTimer <= 0 && r.jetTimer <= 0) {
-        let crashed = false;
-        if (ob.type === 'hurdle' && r.y < 0.95) crashed = true;
-        else if (ob.type === 'high_beam' && r.slideTimer <= 0 && r.y < 1.4) crashed = true;
-        else if (ob.type === 'cart' && r.y < 1.85) crashed = true;
-
-        if (crashed) {
-          ob.hit = true;
-          if (r.shieldTimer > 0) {
-            r.shieldTimer = 0;
-            r.invulnTimer = 1.6;
-            this._shake = 0.28;
-            audioLayer.crash();
-            this._burst(r.mesh.position, '#38bdf8', 18);
-            this._callbacks.onBanner?.('SHIELD SAVED YOU!');
-          } else {
-            r.ended = true;
-            this._shake = 0.35;
-            audioLayer.crash();
-            this._burst(r.mesh.position, '#ef4444', 22);
-            this._callbacks.onCrash?.({
-              distance: Math.round(r.distance),
-              coins: r.coins,
-              score: r.score,
-              powerupsPicked: r.powerupsPicked
-            });
-          }
-        }
+      if (ob.mesh.userData.wheels) {
+        ob.mesh.userData.wheels.forEach((w) => {
+          w.rotation.x += dt * 8;
+        });
       }
 
-      if (ob.mesh.position.z > 12) {
+      if (checkObstacleImpact(r, ob)) {
+        ob.hit = true;
+        this._handlePlayerHit();
+      }
+
+      if (ob.mesh.position.z > 12 || ob.destroyed) {
         this._entityGroup.remove(ob.mesh);
         this._obstacles.splice(i, 1);
       }
     }
 
-    for (let i = this._particles.length - 1; i >= 0; i--) {
-      const pt = this._particles[i];
-      pt.life -= dt;
-      pt.vy -= 14 * dt;
-      pt.mesh.position.x += pt.vx * dt;
-      pt.mesh.position.y += pt.vy * dt;
-      pt.mesh.position.z += pt.vz * dt;
-      pt.mesh.scale.setScalar(Math.max(0.01, pt.life * 2));
-      if (pt.life <= 0) {
-        this._entityGroup.remove(pt.mesh);
-        this._particles.splice(i, 1);
-      }
-    }
+    this.ai.update(r, stepZ, dt, elapsed, this.vfx, {
+      onEnemyDestroyed: () => {
+        audioLayer.explosion();
+        this._callbacks.onBanner?.('DRONE DESTROYED +150!');
+        this._shake = Math.max(this._shake, 0.2);
+      },
+      onHitEnemy: () => this._handlePlayerHit()
+    });
+
+    this.vfx.update(dt);
 
     const camX = r.x * 0.55;
     const camY = 4.6 + r.y * 0.65;
