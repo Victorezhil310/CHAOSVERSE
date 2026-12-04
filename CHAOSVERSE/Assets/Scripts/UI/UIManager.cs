@@ -395,10 +395,7 @@ namespace Chaosverse.UI
             CreateSettingDropdown("Language", s.Language, new[] { "English", "Español", "Français", "Deutsch" }, v => { s.Language = v; PlayerData.Save(); }, ref y);
 
             var btnBg = new Color(0.2f, 0.3f, 0.5f);
-            SetAnchors(UIFactory.CreateButton(_currentScreen.transform, "Privacy Policy", () => Application.OpenURL("https://chaosverse-c1e7f.web.app/privacy"), btnBg, 20), 0.1f, 0.30f, 0.9f, 0.36f);
-            SetAnchors(UIFactory.CreateButton(_currentScreen.transform, "Terms of Service", () => Application.OpenURL("https://chaosverse-c1e7f.web.app/terms"), btnBg, 20), 0.1f, 0.22f, 0.9f, 0.28f);
-            SetAnchors(UIFactory.CreateButton(_currentScreen.transform, "About", () => { }, btnBg, 20), 0.1f, 0.14f, 0.9f, 0.20f);
-            SetAnchors(UIFactory.CreateButton(_currentScreen.transform, "Logout", () => { PlayServicesManager.Instance?.SignOut(); ShowMainMenu(); }, new Color(0.8f, 0.2f, 0.2f), 22), 0.3f, 0.04f, 0.7f, 0.10f);
+            SetAnchors(UIFactory.CreateButton(_currentScreen.transform, "Reset Progress", () => { PlayerPrefs.DeleteAll(); PlayerData.Load(); ShowMainMenu(); }, new Color(0.8f, 0.2f, 0.2f), 22), 0.25f, 0.08f, 0.75f, 0.16f);
 
             CreateBackButton(ShowMainMenu);
         }
