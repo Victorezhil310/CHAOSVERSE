@@ -1,11 +1,11 @@
 export const ASSET_PORTRAITS = {
-  king: '/assets/char_king.jpg',
-  panda: '/assets/char_panda.jpg',
-  knight: '/assets/char_knight.jpg',
-  astronaut: '/assets/char_astronaut.jpg',
-  cat: '/assets/char_cat.jpg',
-  bunny: '/assets/char_bunny.jpg',
-  dragon: '/assets/char_dragon.jpg'
+  king: './assets/char_king.jpg',
+  panda: './assets/char_panda.jpg',
+  knight: './assets/char_knight.jpg',
+  astronaut: './assets/char_astronaut.jpg',
+  cat: './assets/char_cat.jpg',
+  bunny: './assets/char_bunny.jpg',
+  dragon: './assets/char_dragon.jpg'
 };
 
 export function characterPortraitImg(id) {

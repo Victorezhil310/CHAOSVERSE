@@ -27,7 +27,7 @@ export function mountTracksPage({ uiRoot, engine, user, onBack, onStartRun }) {
             return `
               <button class="mode-banner" data-world="${w.id}" style="background:linear-gradient(135deg, ${w.sky}, ${w.ground});opacity:${unlocked ? 1 : 0.68}">
                 <div style="display:flex;align-items:center;gap:12px">
-                  <div class="mode-banner-art">${GAME_ICONS.crown}</div>
+                  <div class="mode-banner-art">${GAME_ICONS[w.biome] || GAME_ICONS.crown}</div>
                   <div>
                     <div style="font-family:Fredoka,sans-serif;font-size:20px">${w.name}</div>
                     <div style="font-size:12px;font-weight:800">${active ? 'Selected Track' : unlocked ? 'Tap to Run Here' : `Run ${w.unlockDist}m to Unlock`}</div>

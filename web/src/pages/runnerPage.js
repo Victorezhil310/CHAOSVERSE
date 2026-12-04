@@ -9,8 +9,12 @@ export function mountRunnerPage({ uiRoot, engine, user, showToast, onExitHub, on
     <div class="screen" style="background:transparent">
       <div class="hud-top">
         <div style="display:flex;flex-direction:column;gap:6px">
-          <div class="hud-pill" id="run-score">${GAME_ICONS.star} Score: 0</div>
-          <div class="hud-pill" id="run-dist">0 m</div>
+          <div class="hud-pill" id="run-score">${GAME_ICONS.star} 0</div>
+          <div style="display:flex;gap:6px;align-items:center">
+            <div class="hud-pill" id="run-dist">0 m</div>
+            <div class="hud-pill" id="run-fps" style="border-color:#4ade80;color:#86efac">60 FPS</div>
+          </div>
+          <div class="hud-pill" id="run-biome" style="font-size:11px;border-color:#fbbf24;color:#fde047">Mystic Forest</div>
           <div id="run-buffs" style="display:flex;gap:5px;flex-wrap:wrap"></div>
         </div>
         <div style="display:flex;align-items:center;gap:8px">
@@ -47,13 +51,17 @@ export function mountRunnerPage({ uiRoot, engine, user, showToast, onExitHub, on
 
   engine.startRun(user, {
     onBanner: (msg) => showToast(msg),
-    onHud: ({ distance, coins, score, magnet, shield, mult, jet }) => {
+    onHud: ({ distance, coins, score, fps, biomeName, magnet, shield, mult, jet }) => {
       const sEl = document.getElementById('run-score');
       const dEl = document.getElementById('run-dist');
+      const fEl = document.getElementById('run-fps');
+      const bmEl = document.getElementById('run-biome');
       const cEl = document.getElementById('run-coins');
       const bEl = document.getElementById('run-buffs');
       if (sEl) sEl.innerHTML = `${GAME_ICONS.star} ${score.toLocaleString()}`;
       if (dEl) dEl.textContent = `${distance} m`;
+      if (fEl) fEl.textContent = `${fps} FPS`;
+      if (bmEl && biomeName) bmEl.textContent = biomeName;
       if (cEl) cEl.innerHTML = `${GAME_ICONS.coin} ${coins}`;
       if (bEl) {
         const buffs = [];

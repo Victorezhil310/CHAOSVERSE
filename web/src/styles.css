@@ -63,12 +63,12 @@ html, body {
 }
 
 .screen-backdrop-dim {
-  background: radial-gradient(circle at 50% 35%, rgba(18, 52, 148, 0.25) 0%, rgba(6, 17, 58, 0.78) 100%);
+  background: radial-gradient(circle at 50% 40%, rgba(18, 52, 148, 0.08) 0%, rgba(6, 17, 58, 0.42) 100%);
 }
 
 .screen-solid-royal {
-  background: radial-gradient(circle at 50% 15%, rgba(30, 80, 196, 0.94) 0%, rgba(11, 34, 102, 0.97) 55%, rgba(6, 17, 58, 0.99) 100%);
-  backdrop-filter: blur(8px);
+  background: radial-gradient(circle at 50% 25%, rgba(24, 62, 168, 0.36) 0%, rgba(10, 26, 78, 0.56) 65%, rgba(6, 14, 46, 0.68) 100%);
+  backdrop-filter: blur(5px);
 }
 
 .art-cover {
@@ -93,11 +93,11 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  background: linear-gradient(180deg, rgba(16, 46, 128, 0.9), rgba(8, 22, 72, 0.92));
-  border: 2px solid #60a5fa;
+  background: linear-gradient(180deg, rgba(16, 46, 128, 0.52), rgba(8, 22, 72, 0.56));
+  border: 2px solid rgba(96, 165, 250, 0.75);
   border-radius: 18px;
   padding: 7px 12px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   backdrop-filter: blur(8px);
 }
 
@@ -275,11 +275,12 @@ html, body {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
-  background: linear-gradient(180deg, rgba(16, 42, 115, 0.95), rgba(8, 22, 70, 0.98));
-  border: 2px solid #60a5fa;
+  background: linear-gradient(180deg, rgba(16, 42, 115, 0.56), rgba(8, 22, 70, 0.64));
+  border: 2px solid rgba(96, 165, 250, 0.75);
   border-radius: 18px;
   padding: 6px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
 }
 
 .nav-btn {
@@ -502,11 +503,12 @@ html, body {
 }
 
 .mission-card, .lb-row, .setting-row {
-  background: linear-gradient(180deg, #1842a8 0%, #102a74 100%);
-  border: 2px solid #4ca3ff;
+  background: linear-gradient(180deg, rgba(24, 66, 168, 0.56) 0%, rgba(16, 42, 116, 0.62) 100%);
+  border: 2px solid rgba(76, 163, 255, 0.8);
   border-radius: 15px;
   padding: 10px 13px;
   margin-bottom: 9px;
+  backdrop-filter: blur(8px);
 }
 
 .lb-row, .setting-row {
@@ -591,11 +593,11 @@ html, body {
   gap: 6px;
   padding: 6px 13px;
   border-radius: 999px;
-  background: rgba(10, 26, 76, 0.84);
-  border: 2px solid #60a5fa;
+  background: rgba(10, 26, 76, 0.52);
+  border: 2px solid rgba(96, 165, 250, 0.8);
   font-weight: 900;
   font-size: 13px;
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(8px);
 }
 
 .radar-map {

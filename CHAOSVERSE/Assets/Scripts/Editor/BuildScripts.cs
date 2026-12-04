@@ -21,7 +21,7 @@ namespace Chaosverse.EditorTools
             PlayerSettings.applicationIdentifier = PackageName;
             PlayerSettings.productName = AppName;
             PlayerSettings.Android.bundleVersionCode = 1;
-            PlayerSettings.bundleVersion = "0.1.0";
+            PlayerSettings.bundleVersion = "1.0.0";
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
             PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevel34;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;

@@ -1,5 +1,7 @@
 const USER_STORAGE_KEY = 'chaosverse_king_runner_user_v1';
 
+export const APP_VERSION = '1.0.0';
+
 export const RUNNERS = [
   { id: 'king', name: 'Shadow King', title: 'Royal Sprinter', price: 0, color: '#3b82f6', cloak: '#dc2626', trim: '#fbbf24', perk: '+10% Score' },
   { id: 'panda', name: 'Bamboo Dash', title: 'Zen Runner', price: 1500, color: '#f8fafc', cloak: '#22c55e', trim: '#fde047', perk: '+1s Magnet' },
@@ -11,10 +13,10 @@ export const RUNNERS = [
 ];
 
 export const TRACK_WORLDS = [
-  { id: 'royal', name: 'Royal Bridge', sky: '#1d4ed8', fog: '#60a5fa', ground: '#4ade80', track: '#94a3b8', rail: '#fbbf24', accent: '#38bdf8', unlockDist: 0 },
-  { id: 'jungle', name: 'Emerald Jungle', sky: '#0f766e', fog: '#34d399', ground: '#15803d', track: '#d6b88d', rail: '#86efac', accent: '#4ade80', unlockDist: 0 },
-  { id: 'canyon', name: 'Sunset Canyon', sky: '#7c2d12', fog: '#fb923c', ground: '#b45309', track: '#fcd34d', rail: '#ef4444', accent: '#f97316', unlockDist: 300 },
-  { id: 'cyber', name: 'Cyber Skyway', sky: '#0f172a', fog: '#38bdf8', ground: '#1e1b4b', track: '#334155', rail: '#22d3ee', accent: '#a855f7', unlockDist: 600 }
+  { id: 'forest', name: 'Mystic Forest', biome: 'forest', sky: '#1e6091', fog: '#52b788', ground: '#2d6a4f', track: '#c9a679', rail: '#fbbf24', accent: '#40916c', unlockDist: 0 },
+  { id: 'mountains', name: 'Alpine Mountains', biome: 'mountains', sky: '#2563eb', fog: '#93c5fd', ground: '#475569', track: '#cbd5e1', rail: '#f8fafc', accent: '#38bdf8', unlockDist: 0 },
+  { id: 'city', name: 'Normal City', biome: 'city', sky: '#0284c7', fog: '#bae6fd', ground: '#334155', track: '#475569', rail: '#facc15', accent: '#fbbf24', unlockDist: 0 },
+  { id: 'aicity', name: 'AI Cyber City', biome: 'aicity', sky: '#090d26', fog: '#3b0764', ground: '#0f172a', track: '#1e1b4b', rail: '#22d3ee', accent: '#ec4899', unlockDist: 0 }
 ];
 
 export const UPGRADE_DEFS = [
@@ -59,7 +61,7 @@ function createFreshUser() {
     bestDistance: 420,
     totalRuns: 0,
     selectedRunner: 'king',
-    selectedWorld: 'royal',
+    selectedWorld: 'forest',
     unlockedRunners: ['king'],
     upgrades: { magnet: 1, shield: 1, multiplier: 1, jet: 1 },
     dailyClaimedDay: 0,
@@ -78,9 +80,12 @@ export function loadUserData() {
     const raw = localStorage.getItem(USER_STORAGE_KEY);
     if (!raw) return createFreshUser();
     const parsed = JSON.parse(raw);
+    const validWorlds = new Set(TRACK_WORLDS.map((w) => w.id));
+    const world = validWorlds.has(parsed.selectedWorld) ? parsed.selectedWorld : 'forest';
     return {
       ...createFreshUser(),
       ...parsed,
+      selectedWorld: world,
       upgrades: { ...createFreshUser().upgrades, ...(parsed.upgrades || {}) },
       settings: { ...createFreshUser().settings, ...(parsed.settings || {}) }
     };

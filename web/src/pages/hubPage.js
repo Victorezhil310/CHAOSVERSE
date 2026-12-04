@@ -8,7 +8,7 @@ export function mountSplashPage({ uiRoot, engine, onDone }) {
   let pct = 20;
   uiRoot.innerHTML = `
     <div class="screen" style="background:#07133f">
-      <img class="art-cover" src="/assets/splash_art.jpg" alt="Chaosverse Splash" />
+      <img class="art-cover" src="./assets/splash_art.jpg" alt="Chaosverse Splash" />
       <div class="z-top anim-bob" style="text-align:center;margin-top:16px">
         ${crownLogoSvg('splash')}
         <div style="margin-top:-4px;font-size:13px;font-weight:900;letter-spacing:2.4px;color:#fff;text-shadow:0 2px 6px #000">RUN • DODGE • CONQUER</div>

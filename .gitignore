@@ -4,6 +4,12 @@ node_modules/
 dist/
 .firebase/
 *.log
+builds/
+android/.gradle/
+android/local.properties
+android/app/build/
+android/build/
+android/app/src/main/assets/www/
 
 # Secrets / credentials (never commit)
 **/google-services.json
@@ -12,3 +18,5 @@ dist/
 **/.env.*
 **/*.keystore
 **/*.jks
+**/*.apk
+**/*.aab
