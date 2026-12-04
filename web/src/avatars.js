@@ -2,66 +2,64 @@ export function characterPortraitSvg(id, size = 68) {
   const portraits = {
     king: `
       <svg viewBox="0 0 100 100" width="${size}" height="${size}">
-        <defs><radialGradient id="gKing" cx="50%" cy="40%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1e1b4b"/></radialGradient></defs>
-        <rect width="100" height="100" rx="20" fill="url(#gKing)"/>
-        <path d="M24 34 L34 16 L50 28 L66 16 L76 34 Z" fill="#fbbf24" stroke="#78350f" stroke-width="3"/>
-        <path d="M20 88 C20 55 32 34 50 34 C68 34 80 55 80 88 Z" fill="#2563eb" stroke="#fbbf24" stroke-width="3"/>
-        <ellipse cx="50" cy="56" rx="18" ry="15" fill="#0f172a"/>
-        <ellipse cx="42" cy="56" rx="4.5" ry="6" fill="#38bdf8"/>
-        <ellipse cx="58" cy="56" rx="4.5" ry="6" fill="#38bdf8"/>
-      </svg>`,
-    panda: `
-      <svg viewBox="0 0 100 100" width="${size}" height="${size}">
-        <rect width="100" height="100" rx="20" fill="#bae6fd"/>
-        <circle cx="28" cy="30" r="13" fill="#0f172a"/><circle cx="72" cy="30" r="13" fill="#0f172a"/>
-        <circle cx="50" cy="54" r="28" fill="#ffffff" stroke="#0f172a" stroke-width="3"/>
-        <ellipse cx="38" cy="50" rx="8" ry="10" fill="#0f172a"/><ellipse cx="62" cy="50" rx="8" ry="10" fill="#0f172a"/>
-        <circle cx="39" cy="49" r="3" fill="#fff"/><circle cx="61" cy="49" r="3" fill="#fff"/>
-        <ellipse cx="50" cy="60" rx="5" ry="3.5" fill="#0f172a"/>
-        <path d="M43 66 Q50 72 57 66" fill="none" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+        <defs><linearGradient id="bgK" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#1e3a8a"/></linearGradient></defs>
+        <rect width="100" height="100" fill="url(#bgK)"/>
+        <path d="M22 98 C25 68 38 62 50 62 C62 62 75 68 78 98 Z" fill="#2563eb" stroke="#0f172a" stroke-width="2.5"/>
+        <path d="M34 64 L50 74 L66 64 L62 54 L38 54 Z" fill="#dc2626" stroke="#0f172a" stroke-width="2"/>
+        <circle cx="50" cy="42" r="18" fill="#fde6d0" stroke="#0f172a" stroke-width="2.5"/>
+        <path d="M30 40 C30 22 44 16 56 20 C68 24 72 34 68 42 C60 32 42 30 30 40 Z" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>
+        <circle cx="43" cy="43" r="2.6" fill="#0f172a"/><circle cx="57" cy="43" r="2.6" fill="#0f172a"/>
+        <path d="M45 51 Q50 54 55 51" fill="none" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
       </svg>`,
     knight: `
       <svg viewBox="0 0 100 100" width="${size}" height="${size}">
-        <rect width="100" height="100" rx="20" fill="#312e81"/>
-        <path d="M44 12 L56 12 L62 28 L38 28 Z" fill="#f97316"/>
-        <rect x="26" y="26" width="48" height="52" rx="18" fill="#94a3b8" stroke="#f59e0b" stroke-width="3"/>
-        <rect x="34" y="44" width="32" height="14" rx="6" fill="#0f172a"/>
-        <circle cx="42" cy="51" r="4" fill="#38bdf8"/><circle cx="58" cy="51" r="4" fill="#38bdf8"/>
-      </svg>`,
-    astronaut: `
-      <svg viewBox="0 0 100 100" width="${size}" height="${size}">
-        <rect width="100" height="100" rx="20" fill="#0f172a"/>
-        <circle cx="50" cy="52" r="30" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/>
-        <rect x="30" y="38" width="40" height="26" rx="12" fill="#0284c7" stroke="#38bdf8" stroke-width="2"/>
-        <path d="M36 44 Q46 40 54 44" fill="none" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="22" cy="22" r="3" fill="#fde047"/><circle cx="80" cy="26" r="2.5" fill="#fff"/>
+        <rect width="100" height="100" fill="#1e293b"/>
+        <path d="M20 98 C24 68 36 62 50 62 C64 62 76 68 80 98 Z" fill="#d4af37" stroke="#0f172a" stroke-width="2.5"/>
+        <circle cx="50" cy="42" r="18" fill="#fde6d0" stroke="#0f172a" stroke-width="2.5"/>
+        <path d="M30 38 L42 18 L52 28 L64 18 L70 38 C58 30 42 30 30 38 Z" fill="#facc15" stroke="#0f172a" stroke-width="2"/>
+        <circle cx="43" cy="44" r="2.5" fill="#0f172a"/><circle cx="57" cy="44" r="2.5" fill="#0f172a"/>
       </svg>`,
     cat: `
       <svg viewBox="0 0 100 100" width="${size}" height="${size}">
-        <rect width="100" height="100" rx="20" fill="#fbcfe8"/>
-        <polygon points="24,45 30,18 46,34" fill="#a855f7"/><polygon points="76,45 70,18 54,34" fill="#a855f7"/>
-        <circle cx="50" cy="56" r="26" fill="#c084fc" stroke="#6b21a8" stroke-width="3"/>
-        <circle cx="40" cy="52" r="5" fill="#0f172a"/><circle cx="60" cy="52" r="5" fill="#0f172a"/>
-        <circle cx="41" cy="50" r="2" fill="#fff"/><circle cx="61" cy="50" r="2" fill="#fff"/>
-        <polygon points="46,60 54,60 50,65" fill="#f43f5e"/>
+        <rect width="100" height="100" fill="#312e81"/>
+        <path d="M22 98 C26 68 38 62 50 62 C62 62 74 68 78 98 Z" fill="#3b82f6" stroke="#d4af37" stroke-width="2"/>
+        <circle cx="50" cy="43" r="18" fill="#fde6d0" stroke="#0f172a" stroke-width="2.5"/>
+        <path d="M31 44 C28 24 40 16 52 18 C66 20 72 30 69 48 C62 34 40 32 31 44 Z" fill="#eab308" stroke="#0f172a" stroke-width="2"/>
+        <circle cx="43" cy="44" r="2.6" fill="#0284c7"/><circle cx="57" cy="44" r="2.6" fill="#0284c7"/>
+      </svg>`,
+    astronaut: `
+      <svg viewBox="0 0 100 100" width="${size}" height="${size}">
+        <rect width="100" height="100" fill="#0f172a"/>
+        <path d="M22 98 C25 68 38 62 50 62 C62 62 75 68 78 98 Z" fill="#e2e8f0" stroke="#38bdf8" stroke-width="2.5"/>
+        <circle cx="50" cy="42" r="21" fill="#f8fafc" stroke="#64748b" stroke-width="2.5"/>
+        <rect x="34" y="32" width="32" height="20" rx="8" fill="#0284c7" stroke="#38bdf8" stroke-width="2"/>
+        <path d="M39 38 Q48 35 58 38" fill="none" stroke="#bae6fd" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`,
+    panda: `
+      <svg viewBox="0 0 100 100" width="${size}" height="${size}">
+        <rect width="100" height="100" fill="#0f766e"/>
+        <circle cx="32" cy="28" r="10" fill="#0f172a"/><circle cx="68" cy="28" r="10" fill="#0f172a"/>
+        <circle cx="50" cy="46" r="22" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5"/>
+        <ellipse cx="41" cy="43" rx="6" ry="7" fill="#0f172a"/><ellipse cx="59" cy="43" rx="6" ry="7" fill="#0f172a"/>
+        <circle cx="42" cy="42" r="2" fill="#fff"/><circle cx="58" cy="42" r="2" fill="#fff"/>
+        <path d="M24 98 C28 70 38 66 50 66 C62 66 72 70 76 98 Z" fill="#10b981" stroke="#0f172a" stroke-width="2.5"/>
       </svg>`,
     bunny: `
       <svg viewBox="0 0 100 100" width="${size}" height="${size}">
-        <rect width="100" height="100" rx="20" fill="#fde68a"/>
-        <ellipse cx="38" cy="26" rx="8" ry="18" fill="#fff" stroke="#f472b6" stroke-width="2"/>
-        <ellipse cx="62" cy="26" rx="8" ry="18" fill="#fff" stroke="#f472b6" stroke-width="2"/>
-        <circle cx="50" cy="58" r="25" fill="#fff" stroke="#f472b6" stroke-width="3"/>
-        <circle cx="40" cy="55" r="4.5" fill="#0f172a"/><circle cx="60" cy="55" r="4.5" fill="#0f172a"/>
-        <ellipse cx="50" cy="63" rx="4" ry="3" fill="#fb7185"/>
+        <rect width="100" height="100" fill="#4c1d95"/>
+        <ellipse cx="39" cy="22" rx="7" ry="15" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+        <ellipse cx="61" cy="22" rx="7" ry="15" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+        <circle cx="50" cy="48" r="20" fill="#f8fafc" stroke="#0f172a" stroke-width="2.5"/>
+        <circle cx="42" cy="46" r="3" fill="#0f172a"/><circle cx="58" cy="46" r="3" fill="#0f172a"/>
+        <path d="M24 98 C28 70 38 66 50 66 C62 66 72 70 76 98 Z" fill="#f472b6" stroke="#0f172a" stroke-width="2.5"/>
       </svg>`,
     dragon: `
       <svg viewBox="0 0 100 100" width="${size}" height="${size}">
-        <rect width="100" height="100" rx="20" fill="#7f1d1d"/>
-        <polygon points="28,34 22,12 42,26" fill="#facc15"/><polygon points="72,34 78,12 58,26" fill="#facc15"/>
-        <circle cx="50" cy="56" r="26" fill="#ef4444" stroke="#facc15" stroke-width="3"/>
-        <circle cx="39" cy="52" r="5" fill="#fef08a"/><circle cx="61" cy="52" r="5" fill="#fef08a"/>
-        <circle cx="39" cy="52" r="2.5" fill="#0f172a"/><circle cx="61" cy="52" r="2.5" fill="#0f172a"/>
-        <path d="M40 67 L45 73 L50 67 L55 73 L60 67" fill="#fff"/>
+        <rect width="100" height="100" fill="#450a0a"/>
+        <polygon points="30,30 24,10 42,22" fill="#d4af37"/><polygon points="70,30 76,10 58,22" fill="#d4af37"/>
+        <circle cx="50" cy="45" r="21" fill="#dc2626" stroke="#0f172a" stroke-width="2.5"/>
+        <circle cx="42" cy="43" r="3.5" fill="#fef08a"/><circle cx="58" cy="43" r="3.5" fill="#fef08a"/>
+        <path d="M22 98 C26 70 38 66 50 66 C62 66 74 70 78 98 Z" fill="#b91c1c" stroke="#d4af37" stroke-width="2.5"/>
       </svg>`
   };
   return portraits[id] || portraits.king;
@@ -69,21 +67,15 @@ export function characterPortraitSvg(id, size = 68) {
 
 export function crownLogoSvg() {
   return `
-    <svg viewBox="0 0 260 110" class="logo-svg">
+    <svg viewBox="0 0 280 96" class="crest-svg">
       <defs>
-        <linearGradient id="crownG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fef08a"/><stop offset="50%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#d97706"/>
-        </linearGradient>
-        <linearGradient id="chaosG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/>
-        </linearGradient>
-        <linearGradient id="verseG" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#86efac"/><stop offset="55%" stop-color="#22c55e"/><stop offset="100%" stop-color="#15803d"/>
+        <linearGradient id="mythGold" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fffbeb"/><stop offset="45%" stop-color="#f6e29c"/><stop offset="100%" stop-color="#b48a2b"/>
         </linearGradient>
       </defs>
-      <path d="M96 34 L106 10 L130 24 L154 10 L164 34 Z" fill="url(#crownG)" stroke="#451a03" stroke-width="4" stroke-linejoin="round"/>
-      <circle cx="130" cy="24" r="4" fill="#38bdf8"/>
-      <text x="130" y="72" text-anchor="middle" font-family="Fredoka, Nunito, sans-serif" font-weight="700" font-size="38" fill="url(#chaosG)" stroke="#1e1b4b" stroke-width="6" paint-order="stroke">CHAOS</text>
-      <text x="130" y="102" text-anchor="middle" font-family="Fredoka, Nunito, sans-serif" font-weight="700" font-size="34" fill="url(#verseG)" stroke="#052e16" stroke-width="6" paint-order="stroke">VERSE</text>
+      <polygon points="140,6 158,22 140,38 122,22" fill="#1e293b" stroke="#d4af37" stroke-width="2.5"/>
+      <polygon points="140,12 149,22 140,32 131,22" fill="#38bdf8"/>
+      <rect x="20" y="34" width="240" height="46" rx="8" fill="rgba(15,23,42,0.86)" stroke="#d4af37" stroke-width="2.5"/>
+      <text x="140" y="66" text-anchor="middle" font-family="Cinzel, serif" font-weight="800" font-size="30" letter-spacing="2" fill="url(#mythGold)" stroke="#0f172a" stroke-width="3" paint-order="stroke">CHAOSVERSE</text>
     </svg>`;
 }
