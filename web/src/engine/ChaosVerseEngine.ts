@@ -50,6 +50,9 @@ export interface HudSnapshot {
   health: number;
   maxHealth: number;
   fps: number;
+  speedKmh: number;
+  combo: number;
+  comboPct: number;
   biomeName: string;
   magnet: number;
   shield: number;
@@ -65,11 +68,13 @@ export interface RunStats {
   durationSec: number;
   powerupsPicked: number;
   dronesDestroyed: number;
+  maxCombo: number;
 }
 
 export interface EngineCallbacks {
   onBanner?: (msg: string) => void;
   onHud?: (hud: HudSnapshot) => void;
+  onHitFlash?: () => void;
   onCrashNeedRevive?: (stats: RunStats) => void;
   onGameOver?: (stats: RunStats) => void;
 }
@@ -122,6 +127,12 @@ export class ChaosVerseEngine {
   private callbacks: EngineCallbacks = {};
   private touchStart: { x: number; y: number } | null = null;
   private shake = 0;
+  private combo = 0;
+  private maxCombo = 0;
+  private comboTimer = 0;
+  private heroSpinOffset = 0;
+  private heroDragging = false;
+  private lastDragX = 0;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -155,6 +166,7 @@ export class ChaosVerseEngine {
     window.addEventListener('resize', this._onResize);
     window.addEventListener('keydown', this._onKey);
     canvas.addEventListener('pointerdown', this._onPointerDown);
+    canvas.addEventListener('pointermove', this._onPointerMove);
     canvas.addEventListener('pointerup', this._onPointerUp);
   }
 
@@ -214,10 +226,25 @@ export class ChaosVerseEngine {
   }
 
   private _onPointerDown = (e: PointerEvent) => {
+    audioService.unlock();
+    if (this.mode === 'hero') {
+      this.heroDragging = true;
+      this.lastDragX = e.clientX;
+      return;
+    }
     this.touchStart = { x: e.clientX, y: e.clientY };
   };
 
+  private _onPointerMove = (e: PointerEvent) => {
+    if (this.mode === 'hero' && this.heroDragging) {
+      const dx = e.clientX - this.lastDragX;
+      this.lastDragX = e.clientX;
+      this.heroSpinOffset += dx * 0.014;
+    }
+  };
+
   private _onPointerUp = (e: PointerEvent) => {
+    this.heroDragging = false;
     if (!this.touchStart || this.mode !== 'run' || this.paused) return;
     const dx = e.clientX - this.touchStart.x;
     const dy = e.clientY - this.touchStart.y;
@@ -598,6 +625,9 @@ export class ChaosVerseEngine {
     this.paused = false;
     this.callbacks = callbacks;
     this.runStartMs = performance.now();
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.comboTimer = 0;
     this._clearWorld();
     this._applyTheme(opts.worldId);
     this._buildHorizonBackdrop(this.theme.biome);
@@ -699,8 +729,15 @@ export class ChaosVerseEngine {
       score: r.score,
       durationSec: Math.max(1, (performance.now() - this.runStartMs) / 1000),
       powerupsPicked: r.powerupsPicked,
-      dronesDestroyed: r.dronesDestroyed
+      dronesDestroyed: r.dronesDestroyed,
+      maxCombo: this.maxCombo
     };
+  }
+
+  private _bumpCombo(): void {
+    this.combo += 1;
+    this.maxCombo = Math.max(this.maxCombo, this.combo);
+    this.comboTimer = 2.6;
   }
 
   private _activatePowerup(type: string): void {
@@ -743,7 +780,10 @@ export class ChaosVerseEngine {
 
     r.health = Math.max(0, r.health - 1);
     r.chaserDist = Math.max(1.8, r.chaserDist - 1.0);
+    this.combo = 0;
+    this.comboTimer = 0;
     this.shake = 0.34;
+    this.callbacks.onHitFlash?.();
     audioService.crash();
     this.vfx.explosion(r.mesh.position, '#ef4444');
 
@@ -793,7 +833,7 @@ export class ChaosVerseEngine {
         this.camera.lookAt(0, 1.35, 0);
         this._renderFrame();
       } else if (this.mode === 'hero' && this.previewHero) {
-        this.previewHero.rotation.y = Math.PI + Math.sin(elapsed * 0.8) * 0.7;
+        this.previewHero.rotation.y = Math.PI + this.heroSpinOffset + Math.sin(elapsed * 0.7) * 0.45;
         this._renderFrame();
       } else if (this.mode === 'run' && this.runner && !this.paused && !this.runner.ended) {
         this._updateRun(dt, elapsed);
@@ -838,6 +878,10 @@ export class ChaosVerseEngine {
     r.jetTimer = Math.max(0, r.jetTimer - dt);
     r.invulnTimer = Math.max(0, r.invulnTimer - dt);
     r.chaserDist = Math.min(4.8, r.chaserDist + dt * 0.25);
+    if (this.comboTimer > 0) {
+      this.comboTimer = Math.max(0, this.comboTimer - dt);
+      if (this.comboTimer === 0) this.combo = 0;
+    }
 
     stepHeroPhysics(r, this.obstacles, dt, () => this.vfx.smoke(r.mesh.position, 4));
     updateHeroAnimation(r.mesh, r, dt, elapsed);
@@ -873,9 +917,11 @@ export class ChaosVerseEngine {
       if (!c.collected && Math.abs(c.mesh.position.z) < 1.15 && Math.abs(c.mesh.position.x - r.x) < 1.15 && Math.abs(c.mesh.position.y - (r.y + 0.8)) < 1.35) {
         c.collected = true;
         c.mesh.visible = false;
+        this._bumpCombo();
+        const comboBonus = Math.min(4, Math.floor(this.combo / 8));
         const m = (r.multTimer > 0 ? 2 : 1) * (r.id === 'cat' ? 1.15 : 1);
         r.coins += Math.round(1 * m);
-        r.score += 25;
+        r.score += 25 + comboBonus * 10;
         audioService.coin();
         this.vfx.sparkle(c.mesh.position, '#fbbf24', 5);
       }
@@ -892,8 +938,9 @@ export class ChaosVerseEngine {
       if (!d.collected && Math.abs(d.mesh.position.z) < 1.2 && Math.abs(d.mesh.position.x - r.x) < 1.2 && Math.abs(d.mesh.position.y - (r.y + 0.9)) < 1.5) {
         d.collected = true;
         d.mesh.visible = false;
+        this._bumpCombo();
         r.diamonds += 1;
-        r.score += 100;
+        r.score += 120;
         audioService.powerup();
         this.vfx.sparkle(d.mesh.position, '#38bdf8', 10);
       }
@@ -940,6 +987,7 @@ export class ChaosVerseEngine {
 
     this.ai.update(r, stepZ, dt, elapsed, this.vfx, {
       onEnemyDestroyed: () => {
+        this._bumpCombo();
         audioService.explosion();
         this.callbacks.onBanner?.('DRONE DESTROYED +150!');
         this.shake = Math.max(this.shake, 0.2);
@@ -948,6 +996,13 @@ export class ChaosVerseEngine {
     });
 
     this.vfx.update(dt);
+
+    const baseFov = window.innerWidth > window.innerHeight ? 52 : 64;
+    const targetFov = baseFov + Math.min(10, Math.max(0, (r.speed - 18) * 0.42)) + (r.jetTimer > 0 ? 6 : 0);
+    if (Math.abs(targetFov - this.camera.fov) > 0.08) {
+      this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6);
+      this.camera.updateProjectionMatrix();
+    }
 
     const camX = r.x * 0.55;
     const camY = 4.6 + r.y * 0.65;
@@ -968,6 +1023,9 @@ export class ChaosVerseEngine {
       health: r.health,
       maxHealth: r.maxHealth,
       fps: this.fps,
+      speedKmh: Math.round(r.speed * 4.5),
+      combo: this.combo,
+      comboPct: Math.round((this.comboTimer / 2.6) * 100),
       biomeName: this.theme.name,
       magnet: Math.ceil(r.magnetTimer),
       shield: Math.ceil(r.shieldTimer),
@@ -981,6 +1039,7 @@ export class ChaosVerseEngine {
     window.removeEventListener('resize', this._onResize);
     window.removeEventListener('keydown', this._onKey);
     this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+    this.canvas.removeEventListener('pointermove', this._onPointerMove);
     this.canvas.removeEventListener('pointerup', this._onPointerUp);
     this.pmrem.dispose();
     this.renderer.dispose();

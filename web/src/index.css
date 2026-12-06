@@ -1,5 +1,28 @@
 @import "tailwindcss";
 
+:root {
+  --bg-void: #050816;
+  --surface-glass: rgba(8, 14, 38, 0.76);
+  --surface-card: rgba(14, 24, 62, 0.78);
+  --border-neon: rgba(56, 189, 248, 0.34);
+  --border-gold: rgba(251, 191, 36, 0.55);
+  --accent-cyan: #22d3ee;
+  --accent-gold: #fbbf24;
+  --accent-magenta: #ec4899;
+  --accent-emerald: #34d399;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --target-size: 36px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 46px;
+  }
+}
+
 @layer base {
   html, body, #root {
     width: 100%;
@@ -7,29 +30,163 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background: #06091c;
+    background: var(--bg-void);
     color: #f8fafc;
-    font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+    overflow-wrap: break-word;
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p, li {
+    text-wrap: pretty;
+  }
+
+  :where(a:any-link, button, input, select, textarea):focus-visible {
+    outline: 2px solid #22d3ee;
+    outline-offset: 2px;
   }
 }
 
 .font-display {
-  font-family: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  font-family: 'Orbitron', 'Plus Jakarta Sans', system-ui, sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.safe-shell {
+  padding-top: max(0.5rem, var(--safe-top));
+  padding-bottom: max(0.5rem, var(--safe-bottom));
+  padding-left: max(0.5rem, var(--safe-left));
+  padding-right: max(0.5rem, var(--safe-right));
 }
 
 .glass-panel {
-  background: rgba(8, 15, 42, 0.72);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.55);
+  background: linear-gradient(160deg, rgba(12, 22, 58, 0.84), rgba(6, 10, 28, 0.86));
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-neon);
+  box-shadow: 0 16px 40px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
 .glass-pill {
-  background: rgba(10, 20, 56, 0.65);
+  background: rgba(9, 18, 48, 0.74);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.36);
+  box-shadow: 0 6px 20px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.arcade-cta {
+  background: linear-gradient(180deg, #fde047 0%, #f59e0b 52%, #ea580c 100%);
+  border: 2px solid #fef3c7;
+  box-shadow: 0 6px 0 #9a3412, 0 14px 32px rgba(245, 158, 11, 0.45);
+  transition: transform 120ms ease, filter 150ms ease, box-shadow 120ms ease;
+}
+
+.arcade-cta:hover {
+  filter: brightness(1.07);
+}
+
+.arcade-cta:active {
+  transform: translateY(3px);
+  box-shadow: 0 3px 0 #9a3412, 0 8px 18px rgba(245, 158, 11, 0.35);
+}
+
+.cyber-card {
+  background: linear-gradient(145deg, rgba(15, 27, 72, 0.82), rgba(8, 13, 36, 0.88));
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition: border-color 180ms ease, transform 160ms ease, background-color 180ms ease;
+}
+
+.cyber-card:hover {
+  border-color: rgba(34, 211, 238, 0.75);
+}
+
+.touch-btn {
+  min-width: var(--target-size);
+  min-height: var(--target-size);
+}
+
+.game-canvas {
+  touch-action: none;
+}
+
+.scroll-pane {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.45) transparent;
+}
+
+/* Native <dialog> modal polish (Modern Web Guidance) */
+dialog.cv-dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  max-width: calc(100vw - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  overflow: visible;
+}
+
+dialog.cv-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.cv-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(3, 6, 20, 0.78);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1.5px solid rgba(96, 165, 250, 0.45);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.cv-dialog[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition: opacity 180ms ease-out, transform 180ms ease-out, display 180ms allow-discrete, overlay 180ms allow-discrete;
+  }
+
+  @starting-style {
+    dialog.cv-dialog[open] {
+      opacity: 0;
+      transform: translateY(10px) scale(0.97);
+    }
+  }
+
+  .pulse-glow {
+    animation: cvPulseGlow 2.4s ease-in-out infinite;
+  }
+
+  .float-subtle {
+    animation: cvFloat 3.2s ease-in-out infinite;
+  }
+}
+
+@keyframes cvPulseGlow {
+  0%, 100% {
+    box-shadow: 0 6px 0 #9a3412, 0 12px 26px rgba(245, 158, 11, 0.42);
+  }
+  50% {
+    box-shadow: 0 6px 0 #9a3412, 0 16px 38px rgba(34, 211, 238, 0.55);
+  }
+}
+
+@keyframes cvFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
 }
